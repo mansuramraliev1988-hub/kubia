@@ -1,0 +1,16 @@
+{
+  "name": "Кубия: Марсель в мире из блоков",
+  "short_name": "Кубия",
+  "description": "Строй и исследуй остров из блоков вместе с Марселем.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#5aa9e6",
+  "theme_color": "#5aa9e6",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
