@@ -132,6 +132,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .node{cursor:pointer}
 #arWallet{display:inline-block;margin-top:6px;background:rgba(10,14,40,.72);color:#7df9ff;font-size:22px;padding:6px 18px;border-radius:14px;border:3px solid #7df9ff}#arWallet.shake{animation:arsh .4s}@keyframes arsh{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #arInfo{color:#fff;font-weight:800;font-size:14px;text-shadow:0 2px 0 rgba(0,0,0,.45);margin:2px 8px 4px;text-align:center}#arList{display:flex;gap:8px;overflow-x:auto;max-width:96vw;padding:6px 8px}#arList .wdC{width:92px}#armory .btn:disabled{opacity:.45}#armory .hsRow{gap:8px}#armory .hsRow .btn{min-width:0;padding:11px 16px;font-size:15px}@media (max-width:560px){#armory .hsName{font-size:20px}#arInfo{font-size:12px}}
+.netCodeBig{font-size:54px;letter-spacing:10px;color:#ffd54a;background:rgba(10,14,40,.7);border:4px solid #ffd54a;border-radius:18px;padding:6px 18px;margin:6px auto;display:inline-block}.netIn{font-size:40px;width:200px;text-align:center;letter-spacing:8px;text-transform:uppercase;border-radius:14px;border:4px solid #38bdf8;padding:6px;margin:6px auto;display:block;background:#fff;color:#123}
 #heroSel,#wardrobe,#armory{background:transparent;justify-content:space-between;touch-action:none}
 #wdHeroes{display:flex;gap:10px;justify-content:center;margin-top:8px}.wdH{width:56px;height:56px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.45);padding:0;background:#fff;transition:transform .15s}.wdH.sel{border-color:#ffd54a;transform:scale(1.15)}
 #wdList{display:flex;gap:8px;overflow-x:auto;max-width:96vw;padding:6px 8px;scrollbar-width:none}.wdC{flex:0 0 auto;width:78px;height:82px;border-radius:14px;background:rgba(10,14,40,.62);border:3px solid rgba(255,255,255,.3);color:#fff;font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;position:relative}
@@ -157,6 +158,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
     <div class="chip px" id="compass"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#c084fc" stroke="#fff" stroke-width="1.5"/></svg><span id="cDist">—</span></div>
     <div class="chip px" id="hearts"></div>
     <div class="chip px" id="killChip">💀 <span id="kills">0</span></div>
+    <div class="chip px" id="netChip" style="display:none;color:#7df9ff"></div>
     <div class="sp"></div>
     <button class="sq pe" id="viewBtn" title="Вид (F)">👁</button>
     <button class="sq pe" id="menuBtn" title="Меню">☰</button>
@@ -190,9 +192,9 @@ button{font-family:inherit;cursor:pointer;color:inherit}
   <div class="btns">
     <button class="btn px" id="playBtn">ИГРАТЬ</button>
     <button class="btn gray px" id="newBtn" style="display:none">НОВЫЙ МИР</button>
-    <button class="btn gray px" id="heroBtn">🦸 ГЕРОИ</button>
+    <button class="btn px" id="netBtn" style="background:linear-gradient(#38bdf8,#0284c7);box-shadow:0 5px 0 #075985">🌐 ИГРАТЬ ВМЕСТЕ</button>
+    <div style="display:flex;gap:10px;justify-content:center"><button class="btn gray px" id="heroBtn" style="min-width:0">🦸 ГЕРОИ</button><button class="btn gray px" id="cartoonBtn" style="min-width:0">🎬 МУЛЬТИК</button></div>
     <div style="display:flex;gap:10px;justify-content:center"><button class="btn gray px" id="wdBtn" style="min-width:0">👕 КОСТЮМЫ</button><button class="btn gray px" id="arBtn" style="min-width:0">⚔️ ОРУЖИЕ</button></div>
-    <button class="btn gray px" id="cartoonBtn">🎬 МУЛЬТИК</button>
   </div>
 </div>
 
@@ -221,6 +223,7 @@ island:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#8ecbff"
 ART.bus=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#9fd0f5"/><rect y="66" width="100" height="34" fill="#55585f"/><rect x="0" y="80" width="100" height="3" fill="#fff" opacity=".8"/><rect x="10" y="34" width="80" height="38" rx="6" fill="#ffc61a"/><rect x="10" y="52" width="80" height="5" fill="#e0332b"/><rect x="16" y="39" width="13" height="11" rx="2" fill="#35507a"/><rect x="33" y="39" width="13" height="11" rx="2" fill="#35507a"/><rect x="50" y="39" width="13" height="11" rx="2" fill="#35507a"/><rect x="67" y="39" width="17" height="11" rx="2" fill="#35507a"/><circle cx="27" cy="72" r="8" fill="#222"/><circle cx="27" cy="72" r="3.5" fill="#aaa"/><circle cx="73" cy="72" r="8" fill="#222"/><circle cx="73" cy="72" r="3.5" fill="#aaa"/><path d="M68 41l7 4M83 41l-7 4" stroke="#e0332b" stroke-width="2.5"/></svg>`;
 ART.park=`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffd6ec"/><rect y="78" width="100" height="22" fill="#7cc46a"/><circle cx="62" cy="44" r="28" fill="none" stroke="#7a7f8c" stroke-width="3"/><g stroke="#7a7f8c" stroke-width="2"><path d="M62 16v56M34 44h56M42 24l40 40M82 24l-40 40"/></g><path d="M62 44l-14 36M62 44l14 36" stroke="#7a7f8c" stroke-width="3"/><g><rect x="57" y="12" width="10" height="8" fill="#ff5fa2"/><rect x="85" y="40" width="10" height="8" fill="#3f8cff"/><rect x="57" y="68" width="10" height="8" fill="#ffc61a"/><rect x="29" y="40" width="10" height="8" fill="#e0332b"/></g><path d="M4 80V58l14-12 14 12v22z" fill="#e0332b"/><path d="M4 58l14-12 14 12z" fill="#fff"/><circle cx="20" cy="22" r="6" fill="#3f8cff"/><circle cx="30" cy="16" r="6" fill="#ffc61a"/><path d="M20 28v18M30 22v24" stroke="#555" stroke-width="1"/></svg>`;
 ART.heaven=`<svg viewBox="0 0 100 100"><defs><linearGradient id="hvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc2ff"/><stop offset="1" stop-color="#fff1d6"/></linearGradient></defs><rect width="100" height="100" fill="url(#hvg)"/><circle cx="78" cy="20" r="11" fill="#fff6c2"/><path d="M10 66q8-12 20-6q8-12 22-4q12-8 22 2q14-2 18 8q-4 10-20 8H18q-12 0-8-8z" fill="#fff"/><rect x="36" y="38" width="30" height="20" fill="#f4f1ea"/><path d="M33 38l18-14 18 14z" fill="#ffc94a"/><rect x="40" y="42" width="4" height="16" fill="#e5dfd2"/><rect x="49" y="42" width="4" height="16" fill="#e5dfd2"/><rect x="58" y="42" width="4" height="16" fill="#e5dfd2"/><path d="M4 92q30-30 60-6" fill="none" stroke="#ff5f5f" stroke-width="3"/><path d="M4 96q30-30 60-6" fill="none" stroke="#ffc61a" stroke-width="3"/><path d="M4 100q30-30 60-6" fill="none" stroke="#3fbf5f" stroke-width="3"/></svg>`;
+const NET={on:false,host:false,guest:false,applying:false,out:[],pl:new Map(),conns:[],room:''};
 const W=160,D=160,H=40,WL=12,CS=16,NCX=W/CS,NCZ=D/CS;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,WOOD=4,LEAVES=5,SAND=6,PLANKS=7,BRICK=8,GLASS=9,WATER=10,CRYSTAL=11,BEDROCK=12,COBBLE=13,PLASTER=14,BOARD=15,TILEF=16,LAMP=17,PATH=18,HAY=19,ROOF=20,DOOR=21,DOOR_O=22,WINDOW=23,CHEST=24,CHEST_O=25,HATCH=26,HATCH_O=27,SNOW=28,ICE=29,GIFT=30,LAVA=31,HELL=32,BASALT=33,DBRICK=34,MAGMA=35,ASPH=36,CHEST_P=37,CLOUD=38,MARBLE=39,GOLD=40,RAINBOW=41,BUSY=42,BUSR=43,WHEEL=44,METAL=45,LINE=46,PINK=47,BLUE=48,MOON=49,MOONB=50,FGRASS=51,MUSHR=52,MUSHS=53,GLOWF=54,DARKB=55,CHECK=56,GEM=57,RAIL=58,AMETH=59,CSTONE=60;
 const BD=[{n:'Воздух',t:[14,14,14]},
@@ -910,7 +913,7 @@ function buildChunk(ci){
  gl.bindBuffer(gl.ARRAY_BUFFER,ch.wb);gl.bufferData(gl.ARRAY_BUFFER,tmpW.subarray(0,nw),gl.STATIC_DRAW);ch.wc=nw/8;
  ch.dirty=false;
 }
-function setBlock(x,y,z,b){if(x<0||z<0||y<0||x>=W||z>=D||y>=H)return;const ii=I(x,y,z);world[ii]=b;edits.set(ii,b);
+function setBlock(x,y,z,b){if(x<0||z<0||y<0||x>=W||z>=D||y>=H)return;const ii=I(x,y,z);world[ii]=b;edits.set(ii,b);if(NET.on&&!NET.applying)NET.out.push(ii,b);
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=D)continue;chunks[(Z>>4)*NCX+(X>>4)].dirty=true}}
 
 /* ---- ocean ring ---- */
@@ -1225,7 +1228,7 @@ function endStory(){if(!story)return;clearInterval(story.typer);const d=story.do
 $('stWrap').onclick=storyNext;$('stNext').onclick=storyNext;$('stSkip').onclick=endStory;
 
 let radioT;function radio(who,txt){if(who==='ilmira'&&heroId==='ilmira')who='marsel';else if(who==='marsel'||who==='hero')who=HERO().art;txt=T(txt);const p=$('rPort');p.innerHTML=ART[who];p.className='pt'+(who==='ilmira'?'':' m');$('rTxt').textContent=txt;$('radio').classList.add('on');clearTimeout(radioT);radioT=setTimeout(()=>$('radio').classList.remove('on'),4200)}
-function gotCrystal(x,y,z){crystals=crystals.filter(c=>!(c[0]===x&&c[1]===y&&c[2]===z));migArm();ARM.w++;saveArm();const got=TOTAL-crystals.length;
+function gotCrystal(x,y,z){if(NET.on&&!NET.applying)netSendAll({t:'cr',w:curW,x,y,z});crystals=crystals.filter(c=>!(c[0]===x&&c[1]===y&&c[2]===z));migArm();ARM.w++;saveArm();const got=TOTAL-crystals.length;
  [660,880,1100].forEach((f,i)=>beep(f,.2,'triangle',.07,i*.09));updateHUD();
  if(crystals.length===0){saveGame();setTimeout(()=>showStory(CW().end,()=>{paused=false;if(!checkComplete())radio('ilmira',bossDead?'Все кристаллы найдены!':'Кристаллы собраны! Чтобы открыть следующий мир, победи главаря: '+MOBS[CW().boss.type].name+'.')}),600)}
  else radio('ilmira',CQ[Math.min(got-1,3)])}
@@ -1299,6 +1302,7 @@ function openMenu(){modal(`<h2>Пауза</h2><p>${CW().name} · кристал�
  ['🦸 ГЕРОЙ: '+HERO().name.toUpperCase(),'gray',()=>{showHeroSel('game')}],
  ['👕 КОСТЮМЕРНАЯ','gray',()=>{showWardrobe('game')}],
  ['⚔️ ОРУЖЕЙНАЯ','gray',()=>{showArmory('game')}],
+ [NET.on?'🌐 СЕТЕВАЯ ИГРА: '+NET.room:'🌐 ИГРАТЬ ВМЕСТЕ','gray',()=>{showNet()}],
  [peaceful?'МОБЫ: ВЫКЛ':'МОБЫ: ВКЛ','gray',b=>{peaceful=!peaceful;b.textContent=peaceful?'МОБЫ: ВЫКЛ':'МОБЫ: ВКЛ';if(peaceful){mobs=mobs.filter(m=>m.boss);shots=[]}}],
  ['КАК ИГРАТЬ','gray',()=>help()],
  ['🎬 МУЛЬТИК','gray',()=>{$('modal').classList.remove('on');playIntro(()=>{paused=false})}],
@@ -1309,7 +1313,7 @@ function confirmNew(){modal('<h2>Начать заново?</h2><p>Этот ми
 
 /* ================= save ================= */
 let dirtySave=false;
-function saveGame(){if(!worldLoaded)return;try{const e=[];for(const[i,b]of edits)e.push(i.toString(36)+'.'+b.toString(36));
+function saveGame(){if(!worldLoaded||NET.guest)return;try{const e=[];for(const[i,b]of edits)e.push(i.toString(36)+'.'+b.toString(36));
  localStorage.setItem(CW().key,JSON.stringify({v:2,W,seed,e:e.join(','),p:[P.x,P.y,P.z,P.yaw,P.pitch],view3,sel,f:TOTAL-crystals.length,k:kills,bd:bossDead}));dirtySave=false}catch(e){}}
 function loadGame(){try{const s=JSON.parse(localStorage.getItem(CW().key));if(!s)return false;if(s.v!==2||s.W!==W){localStorage.removeItem(CW().key);return false}
  generate(s.seed);if(s.e)for(const r of s.e.split(',')){if(!r)continue;const[a,b]=r.split('.');const i=parseInt(a,36),v=parseInt(b,36);if(i>=0&&i<world.length){world[i]=v;edits.set(i,v)}}
@@ -1318,7 +1322,7 @@ setInterval(()=>{if(started&&dirtySave)saveGame()},12000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)saveGame()});
 window.addEventListener('pagehide',()=>{if(started)saveGame()});
 function rebuildAll(){for(let i=0;i<chunks.length;i++)buildChunk(i)}
-function newWorld(intro){generate((Math.random()*1e6|0)+1);rebuildAll();spawn();started=true;worldLoaded=true;resetMobs();kills=0;bossDead=false;spawnBoss();updateHUD();updateHearts();buildTools();saveGame();
+function newWorld(intro){if(NET.guest){radio('ilmira','В сетевой игре мир выбирает хозяин игры.');paused=false;return}generate((Math.random()*1e6|0)+1);rebuildAll();spawn();started=true;worldLoaded=true;resetMobs();kills=0;bossDead=false;spawnBoss();updateHUD();updateHearts();buildTools();saveGame();
  const go=()=>help(()=>radio('ilmira','Стрелка вверху ведёт к ближайшему кристаллу. Удачи!'));
  if(!intro)paused=false;else if(curW==='island')playIntro(()=>showStory(INTRO.slice(5),go));else showStory(CW().intro,go)}
 function worldMeta(id){try{const s=JSON.parse(localStorage.getItem(WORLDS[id].key));if(!s||s.v!==2||s.W!==W)return null;return{f:s.f,bd:s.bd}}catch(e){return null}}
@@ -1333,7 +1337,7 @@ function checkComplete(){if(wprog[curW]||crystals.length||!bossDead)return false
   nx?[['ВПЕРЁД: '+WORLDS[nx].name.toUpperCase()+' ▶','',()=>{closeModal();enterWorld(nx)}],['ОСТАТЬСЯ ЗДЕСЬ','gray',closeModal]]:[['УРА!','',closeModal]]),500);return true}
 const LANDC={island:['#e9d38a','#6fbf3e'],school:['#9fd67c','#7cc46a'],village:['#7fb85a','#5e9e44'],bus:['#b8c0c9','#7d8690'],park:['#ffd1e8','#8fd17a'],newyear:['#eef4ff','#cfe0f7'],hell:['#5a1410','#ff7a1a'],heaven:['#ffffff','#ffe39a'],moon:['#c9c9d1','#8e8e98'],elves:['#7fd6a8','#3fae7d'],race:['#9be07a','#4a4d55'],planes:['#bfe7ff','#6cc04a'],peaks:['#f4f8ff','#7b8aa3'],mines:['#6a5a80','#3a2f4a']};
 window.addEventListener('resize',()=>{if($('map').classList.contains('on'))showMap()});
-function showMap(){const port=innerHeight>innerWidth*1.15,COLS=port?3:5,NR=Math.ceil(ORDER.length/COLS),VW=port?600:1000,VH=port?NR*270+60:NR*175+40,K=port?.82:.62;$('mapSvg').setAttribute('viewBox',`0 ${port?-40:0} ${VW} ${VH}`);paused=true;heroView=false;for(const id of['title','heroSel','story','modal'])$(id).classList.remove('on');$('hud').classList.remove('on');$('map').classList.add('on');
+function showMap(){if(NET.guest){modal(`<h2>🌐 Сетевая игра</h2><p>Мир выбирает хозяин игры. Чтобы пойти в свои миры, выйди из сетевой игры.</p>`,[['ОСТАТЬСЯ','',closeModal],['ВЫЙТИ ИЗ СЕТЕВОЙ ИГРЫ','gray',()=>{closeModal();netLeave()}]]);return}const port=innerHeight>innerWidth*1.15,COLS=port?3:5,NR=Math.ceil(ORDER.length/COLS),VW=port?600:1000,VH=port?NR*270+60:NR*175+40,K=port?.82:.62;$('mapSvg').setAttribute('viewBox',`0 ${port?-40:0} ${VW} ${VH}`);paused=true;heroView=false;for(const id of['title','heroSel','story','modal'])$(id).classList.remove('on');$('hud').classList.remove('on');$('map').classList.add('on');
  $('mapHero').innerHTML=`<div class="pt">${ART[HERO().art]}</div>${HERO().name} ▸`;
  const pos=i=>{const r=Math.floor(i/COLS),c=r%2?COLS-1-i%COLS:i%COLS;return port?[100+c*200,(NR-1-r)*270+150]:[110+c*195,(NR-1-r)*175+100]};
  let last=null;try{last=localStorage.getItem('kubia_last')}catch(e){}
@@ -1418,7 +1422,7 @@ function updateHearts(){$('hearts').style.display='flex';$('killChip').style.dis
  let h='';for(let i=0;i<10;i++)h+=`<span class="h${i<hp?'':' off'}">♥</span>`;$('hearts').innerHTML=h;$('kills').textContent=kills}
 function standY(x,z){const out=[];for(let y=1;y<H-2;y++){if(isSolid(getP(x,y-1,z))&&getP(x,y,z)===AIR&&getP(x,y+1,z)===AIR)out.push(y)}return out}
 function topY(x,z){let y=H-2;while(y>0&&!isSolid(getP(x,y,z)))y--;return y+1}
-function makeMob(type,x,y,z){const d=MOBS[type],sc=d.scale||1;return{type,d,boss:!!d.boss,x,y,z,hx:x,hy:y,hz:z,vx:0,vy:0,vz:0,kx:0,kz:0,yaw:Math.random()*6.28,hp:d.hp,maxhp:d.hp,cd:1.5,cd2:3,cd3:9,flash:0,walk:0,ph:Math.random()*6,onG:false,side:Math.random()<.5?1:-1,detour:0,wt:0,wa:null,dead:0,throwT:0,attackT:0,hopT:0,cd4:5,cd5:4,slamT:0,chT:0,chDir:[0,0],enr:false,s:sc,hw:(d.hw||.3)*sc,hh:(d.hh||1.8)*sc,met:false}}
+let mobSeq=0;function makeMob(type,x,y,z){const d=MOBS[type],sc=d.scale||1;return{k:++mobSeq,type,d,boss:!!d.boss,x,y,z,hx:x,hy:y,hz:z,vx:0,vy:0,vz:0,kx:0,kz:0,yaw:Math.random()*6.28,hp:d.hp,maxhp:d.hp,cd:1.5,cd2:3,cd3:9,flash:0,walk:0,ph:Math.random()*6,onG:false,side:Math.random()<.5?1:-1,detour:0,wt:0,wa:null,dead:0,throwT:0,attackT:0,hopT:0,cd4:5,cd5:4,slamT:0,chT:0,chDir:[0,0],enr:false,s:sc,hw:(d.hw||.3)*sc,hh:(d.hh||1.8)*sc,met:false}}
 function pickType(){const L=CW().mobs;let tot=0;for(const[,w]of L)tot+=w;let r=Math.random()*tot;for(const[t,w]of L){r-=w;if(r<=0)return t}return L[0][0]}
 function trySpawnMob(type,near){const t=type||pickType(),d=MOBS[t],sc=d.scale||1,hw=(d.hw||.3)*sc,hh=(d.hh||1.8)*sc;
  for(let k=0;k<25;k++){let x,z;
@@ -1440,16 +1444,16 @@ function hurtPlayer(d,kx,kz,env){if(invuln>0||(peaceful&&!env)||paused||hp<=0)re
  if(hp<=0)setTimeout(die,250)}
 function die(){const gd=heroId==='ilmira'?'marsel':'ilmira';modal(`<div class="portrait" style="width:110px;border-color:#7c3aed">${ART[gd]}</div><h2>${T('Ой! Марсель устал')}</h2><p>${T('Ильмира: «Ничего страшного! Я вернула тебя ко входу. Найденные кристаллы остались с тобой.»')}</p>`,
  [['ДАЛЬШЕ','',()=>{closeModal();hp=10;spawn();mobs=mobs.filter(m=>m.boss||Math.hypot(m.x-P.x,m.z-P.z)>22);for(const m of mobs)if(m.boss){m.x=m.hx;m.y=m.hy;m.z=m.hz;m.hp=Math.min(m.maxhp,m.hp+10)}shots=shots.filter(s=>s.own==='p');invuln=2.5;updateHearts()}]])}
-function hitMob(m,dmg=1,fx,fz){if(m.dead)return;m.hp-=dmg;m.flash=.25;const ox=fx===undefined?P.x:fx,oz=fz===undefined?P.z:fz;const dx=m.x-ox,dz=m.z-oz,L=Math.hypot(dx,dz)||1,kb=m.boss?1.5:8;m.kx=dx/L*kb;m.kz=dz/L*kb;if(!m.boss)m.vy=5;m.cd=Math.max(m.cd,.5);
+function hitMob(m,dmg=1,fx,fz){if(m.dead)return;if(NET.guest&&!NET.applying){m.flash=.25;beep(240,.08,'square',.06);netSendTo(NET.hc,{t:'hit',k:m.k,d:dmg,fx:+(fx===undefined?P.x:fx).toFixed(2),fz:+(fz===undefined?P.z:fz).toFixed(2)});return}m.hp-=dmg;m.flash=.25;const ox=fx===undefined?P.x:fx,oz=fz===undefined?P.z:fz;const dx=m.x-ox,dz=m.z-oz,L=Math.hypot(dx,dz)||1,kb=m.boss?1.5:8;m.kx=dx/L*kb;m.kz=dz/L*kb;if(!m.boss)m.vy=5;m.cd=Math.max(m.cd,.5);
  beep(240,.08,'square',.06);
  if(m.hp<=0){m.dead=.001;kills++;updateHearts();burst(m.x,m.y+m.hh*.5,m.z,[1,1,1],m.boss?40:10);[520,390,260].forEach((f,i)=>beep(f,.09,'triangle',.05,i*.06));dirtySave=true;
   if(m.boss)bossDefeated();
   else if(kills===1)radio('ilmira','Первый моб побеждён! Так держать!');else if(kills%10===0)radio('hero','Уже '+kills+'! Кто следующий?')}}
-function bossDefeated(){bossDead=true;bombs+=5;saveInv();buildTools();$('bossBar').style.display='none';
+function bossDefeated(){if(NET.host&&!NET.applying)netSendAll({t:'boss',w:curW});bossDead=true;bombs+=5;saveInv();buildTools();$('bossBar').style.display='none';
  [523,659,784,1047,1319,1568].forEach((f,i)=>beep(f,.25,'triangle',.07,i*.12));saveGame();
  setTimeout(()=>showStory(CW().boss.end,()=>{paused=false;if(!checkComplete())radio('ilmira','Награда: 5 бомб! 💣 Теперь найди оставшиеся кристаллы: '+crystals.length+'.')}),900)}
 function rayAABB(o,d,mn,mx){let t0=0,t1=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(o[i]<mn[i]||o[i]>mx[i])return -1;continue}let a=(mn[i]-o[i])/d[i],b=(mx[i]-o[i])/d[i];if(a>b){const q=a;a=b;b=q}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return -1}return t0}
-function mobThrow(m,type,ang=0){const pr=PROJ[type],e=[m.x,m.y+m.hh*.78,m.z],tg=[P.x,P.y+1.1,P.z],v=[tg[0]-e[0],tg[1]-e[1],tg[2]-e[2]],L=Math.hypot(v[0],v[1],v[2])||1;
+function mobThrow(m,type,ang=0){const T=m.tg||P,pr=PROJ[type],e=[m.x,m.y+m.hh*.78,m.z],tg=[T.x,T.y+1.1,T.z],v=[tg[0]-e[0],tg[1]-e[1],tg[2]-e[2]],L=Math.hypot(v[0],v[1],v[2])||1;
  if(raycast(e,[v[0]/L,v[1]/L,v[2]/L],L-.6))return false;if(ang){const c=Math.cos(ang),sn=Math.sin(ang),x0=v[0];v[0]=x0*c-v[2]*sn;v[2]=x0*sn+v[2]*c}const t=L/pr.sp;
  shots.push({x:e[0],y:e[1],z:e[2],vx:v[0]/t,vy:v[1]/t+.5*pr.g*t,vz:v[2]/t,type,g:pr.g,dmg:pr.dmg,life:3.5,r:0,own:'m'});m.throwT=.35;beep(type==='fire'?180:type==='zap'?1400:600,.06,'square',.02);return true}
 function updateBoss(){const b=mobs.find(m=>m.boss&&!m.dead);const bar=$('bossBar');
@@ -1460,14 +1464,16 @@ function updateMobs(dt){
  if(CW().ring==='clouds'&&P.y<7&&hp>0){spawn();P.vy=0;radio('ilmira','Ой, ты упал с облака! Я вернула тебя на остров.');beep(300,.2,'triangle',.05)}if(swingT>0)swingT-=dt;if(gunCd>0)gunCd-=dt;
  const def=CW();
  if(peaceful){if(mobs.some(m=>!m.boss)){mobs=mobs.filter(m=>m.boss);shots=shots.filter(s=>s.own==='p')}}
- else{spawnAcc+=dt;if(spawnAcc>1.4){spawnAcc=0;if(mobs.filter(m=>!m.dead&&!m.boss).length<def.max)trySpawnMob()}}
+ else if(!NET.guest){spawnAcc+=dt;if(spawnAcc>1.4){spawnAcc=0;if(mobs.filter(m=>!m.dead&&!m.boss).length<def.max)trySpawnMob()}}
  if(hp<10&&hp>0&&gameTime-lastHurt>5){regenAcc+=dt;if(regenAcc>2.5){regenAcc=0;hp++;updateHearts()}}
+ if(NET.guest){netGuestMobs(dt);return}
  for(const m of mobs){if(m.dead){m.dead+=dt;continue}
-  if(!m.boss&&Math.hypot(m.x-P.x,m.z-P.z)>72){m.dead=1;continue}
+  const TG=m.tg=netTarget(m);
+  if(!m.boss&&Math.hypot(m.x-TG.x,m.z-TG.z)>72){m.dead=1;continue}
   const d=m.d;m.cd-=dt;m.cd2-=dt;m.cd3-=dt;m.hopT-=dt;m.flash=Math.max(0,m.flash-dt);m.throwT=Math.max(0,m.throwT-dt);m.attackT=Math.max(0,m.attackT-dt);
-  const dx=P.x-m.x,dz=P.z-m.z,dy=P.y-m.y,dist=Math.hypot(dx,dz),ux=dx/(dist||1),uz=dz/(dist||1);
+  const dx=TG.x-m.x,dz=TG.z-m.z,dy=TG.y-m.y,dist=Math.hypot(dx,dz),ux=dx/(dist||1),uz=dz/(dist||1);
   const range=m.boss?20:(d.ai==='ranged'?15:17);
-  const aggro=!peaceful&&hp>0&&dist<range&&Math.abs(dy)<(m.boss?8:5);
+  const aggro=!peaceful&&(TG===P?hp>0:TG.hp>0)&&dist<range&&Math.abs(dy)<(m.boss?8:5);
   if(aggro&&m.boss&&!m.met){m.met=true;radio('ilmira',CW().boss.meet)}
   let mx=0,mz=0;const spd=d.spd*(m.enr?1.35:1);
   if(aggro){m.yaw=Math.atan2(-dx,-dz);
@@ -1478,7 +1484,7 @@ function updateMobs(dt){
   else{m.wt-=dt;if(m.wt<=0){m.wt=2+Math.random()*3;m.wa=Math.random()<.35?null:Math.random()*6.28}if(m.wa!=null){mx=-Math.sin(m.wa)*.4;mz=-Math.cos(m.wa)*.4;m.yaw=m.wa}}
   if(m.chT>0){m.chT-=dt;mx=m.chDir[0]*2.6;mz=m.chDir[1]*2.6;m.yaw=Math.atan2(-mx,-mz)}
   const k=Math.min(1,dt*8);m.vx+=(mx*spd-m.vx)*k;m.vz+=(mz*spd-m.vz)*k;
-  if(d.float){const ty=aggro?P.y+.3:m.hy;m.vy+=((ty-m.y)*1.5-m.vy)*Math.min(1,dt*3)}
+  if(d.float){const ty=aggro?TG.y+.3:m.hy;m.vy+=((ty-m.y)*1.5-m.vy)*Math.min(1,dt*3)}
   else{const inW=getP(Math.floor(m.x),Math.floor(m.y+.4),Math.floor(m.z));const wet=inW===WATER||inW===LAVA;
    m.vy-=(wet?6:26)*dt;if(wet){m.vy=Math.max(m.vy,-2);if(aggro&&dy>-.5)m.vy=Math.min(m.vy+18*dt,3)}m.vy=Math.max(m.vy,-25)}
   let blocked=false;
@@ -1496,15 +1502,15 @@ function updateMobs(dt){
   if(m.boss){
    if(!m.enr&&m.hp<m.maxhp*.5){m.enr=true;radio('ilmira',d.name+(d.fem?' разозлилась и стала быстрее! Держись!':' разозлился и стал быстрее! Держись!'));beep(110,.5,'sawtooth',.07);burst(m.x,m.y+m.hh,m.z,[1,.3,.2],20)}
    const ck=m.enr?.68:1;
-   if(m.cd<=0&&dist<1.5+m.hw&&dy>-1&&dy<m.hh){hurtPlayer(d.dmg||2,ux,uz);m.cd=1.1*ck;m.attackT=.35}
+   if(m.cd<=0&&dist<1.5+m.hw&&dy>-1&&dy<m.hh){hurtT(TG,d.dmg||2,ux,uz);m.cd=1.1*ck;m.attackT=.35}
    if(d.proj&&m.cd2<=0&&dist>3&&m.chT<=0){const n=(d.vol||1)+(m.enr?1:0);let ok=false;for(let i=0;i<n;i++)if(mobThrow(m,d.proj,(i-(n-1)/2)*.2))ok=true;m.cd2=ok?(1.6+Math.random()*.7)*ck:.6}
    if(d.slam){m.cd4-=dt;if(m.cd4<=0&&m.onG&&dist<12&&m.chT<=0){m.cd4=(6+Math.random()*2)*ck;m.vy=9.5;m.slamT=.01;m.attackT=.6}}
-   if(d.blink){m.cd4-=dt;if(m.cd4<=0&&dist>2.5){m.cd4=(5.5+Math.random()*2)*ck;for(let t=0;t<12;t++){const a=Math.random()*6.283,r=4+Math.random()*2.5,nx=P.x+Math.cos(a)*r,nz=P.z+Math.sin(a)*r;if(nx<2||nz<2||nx>W-2||nz>D-2)continue;const ny=topY(nx|0,nz|0);if(Math.abs(ny-P.y)>3||collides(nx,ny,nz,m.hw,m.hh))continue;burst(m.x,m.y+1,m.z,[.7,.3,1],18);m.x=nx;m.z=nz;m.y=ny;m.vy=0;burst(m.x,m.y+1,m.z,[.7,.3,1],18);beep(900,.15,'sine',.05);beep(500,.2,'sine',.05,.1);break}}}
+   if(d.blink){m.cd4-=dt;if(m.cd4<=0&&dist>2.5){m.cd4=(5.5+Math.random()*2)*ck;for(let t=0;t<12;t++){const a=Math.random()*6.283,r=4+Math.random()*2.5,nx=TG.x+Math.cos(a)*r,nz=TG.z+Math.sin(a)*r;if(nx<2||nz<2||nx>W-2||nz>D-2)continue;const ny=topY(nx|0,nz|0);if(Math.abs(ny-TG.y)>3||collides(nx,ny,nz,m.hw,m.hh))continue;burst(m.x,m.y+1,m.z,[.7,.3,1],18);m.x=nx;m.z=nz;m.y=ny;m.vy=0;burst(m.x,m.y+1,m.z,[.7,.3,1],18);beep(900,.15,'sine',.05);beep(500,.2,'sine',.05,.1);break}}}
    if(d.charge){m.cd5-=dt;if(m.cd5<=0&&dist>4&&dist<18&&m.onG){m.cd5=(5.5+Math.random()*2)*ck;m.chT=1.2;m.chDir=[ux,uz];beep(330,.35,'square',.06);beep(262,.35,'square',.06,.35)}}
-   if(m.chT>0&&dist<1.6+m.hw&&Math.abs(dy)<2&&invuln<=0){hurtPlayer(d.dmg||2,ux,uz);m.chT=0}
+   if(m.chT>0&&dist<1.6+m.hw&&Math.abs(dy)<2&&(TG===P?invuln<=0:true)){hurtT(TG,d.dmg||2,ux,uz);m.chT=0}
    if(d.minion&&m.cd3<=0){m.cd3=m.enr?9:12;let n=0;for(let i=0;i<(m.enr?3:2);i++)if(trySpawnMob(d.minion,m))n++;if(n)radio('ilmira',d.name+' зовёт помощников!')}
   }else if(m.cd<=0){
-   if(d.ai==='melee'){if(dist<1.05+m.hw&&Math.abs(dy)<1.5){hurtPlayer(1,ux,uz);m.cd=1.2;m.attackT=.3}}
+   if(d.ai==='melee'){if(dist<1.05+m.hw&&Math.abs(dy)<1.5){hurtT(TG,1,ux,uz);m.cd=1.2;m.attackT=.3}}
    else if(dist<13&&dist>1.5){m.cd=mobThrow(m,d.proj)?2+Math.random()*1.3:.5}}
  }
  mobs=mobs.filter(m=>!m.dead||m.dead<.45);
@@ -1512,10 +1518,11 @@ function updateMobs(dt){
 }
 function slamWave(m){shakeT=.45;boom();const R=m.hw+4.5;
  for(let k=0;k<28;k++){const a=k/28*Math.PI*2;if(parts.length<300)parts.push({x:m.x+Math.cos(a)*1.2,y:m.y+.2,z:m.z+Math.sin(a)*1.2,vx:Math.cos(a)*9,vy:1.5,vz:Math.sin(a)*9,life:.5,c:[.85,.8,.7],s:.12})}
- const dd=Math.hypot(P.x-m.x,P.z-m.z);if(dd<R&&Math.abs(P.y-m.y)<1.6&&P.onGround)hurtPlayer(m.d.dmg||2,P.x-m.x,P.z-m.z)}
+ const dd=Math.hypot(P.x-m.x,P.z-m.z);if(dd<R&&Math.abs(P.y-m.y)<1.6&&P.onGround)hurtPlayer(m.d.dmg||2,P.x-m.x,P.z-m.z);if(NET.host)for(const r of NET.pl.values()){if(r.w!==curW)continue;const q=Math.hypot(r.x-m.x,r.z-m.z);if(q<R&&Math.abs(r.y-m.y)<1.6)hurtT(r,m.d.dmg||2,r.x-m.x,r.z-m.z)}}
 function updateShots(dt){
  mgTick(dt);
  for(const b of shots){b.life-=dt;b.r+=dt*14;
+  if(b.own==='n'){b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vy-=b.g*dt;continue}
   if(b.home&&!b.home.dead){const t=b.home,dx=t.x-b.x,dy=t.y+t.hh*.55-b.y,dz=t.z-b.z,L=Math.hypot(dx,dy,dz)||1,k=Math.min(1,dt*5);b.vx+=(dx/L*14-b.vx)*k;b.vy+=(dy/L*14-b.vy)*k;b.vz+=(dz/L*14-b.vz)*k}
   if(b.type==='bomb'){b.fuse-=dt;
    const tryMove=(ax,v)=>{const p=[b.x,b.y,b.z];p[ax]+=v*dt;if(isSolid(getP(Math.floor(p[0]),Math.floor(p[1]),Math.floor(p[2]))))return false;b.x=p[0];b.y=p[1];b.z=p[2];return true};
@@ -1525,7 +1532,8 @@ function updateShots(dt){
   for(let s=0;s<steps&&b.life>0;s++){const sd=dt/steps;b.x+=b.vx*sd;b.y+=b.vy*sd;b.z+=b.vz*sd;b.vy-=b.g*sd;
    if(isSolid(getP(Math.floor(b.x),Math.floor(b.y),Math.floor(b.z)))){b.life=0;burst(b.x,b.y,b.z,shotCol(b.type),4);break}
    if(b.own==='p'){for(const m of mobs){if(m.dead)continue;if(Math.abs(b.x-m.x)<m.hw+.15&&Math.abs(b.z-m.z)<m.hw+.15&&b.y>m.y&&b.y<m.y+m.hh){hitMob(m,b.dmg,b.x-b.vx*.05,b.z-b.vz*.05);b.life=0;break}}}
-   else if(Math.abs(b.x-P.x)<.45&&Math.abs(b.z-P.z)<.45&&b.y>P.y&&b.y<P.y+1.85){hurtPlayer(b.dmg,b.vx,b.vz);b.life=0}}}
+   else if(Math.abs(b.x-P.x)<.45&&Math.abs(b.z-P.z)<.45&&b.y>P.y&&b.y<P.y+1.85){hurtPlayer(b.dmg,b.vx,b.vz);b.life=0}
+   else if(NET.host){const r=netHitRemote(b);if(r){hurtT(r,b.dmg,b.vx,b.vz);b.life=0}}}}
  shots=shots.filter(b=>b.life>0);
  for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=14*dt}parts=parts.filter(p=>p.life>0)}
 function shotCol(t){return{bone:[.93,.92,.86],snow:[1,1,1],fire:[1,.55,.1],coal:[.15,.15,.17],chalk:[1,1,1],rock:[.55,.55,.58],bullet:[1,.85,.2],zap:[.7,.95,1],wrench:[.6,.62,.66],carrot:[1,.55,.1],pie:[.95,.85,.6],laser:[.4,1,.45],arrow:[.55,.4,.28],magic:[.85,.45,1],oil:[.1,.1,.12],ice:[.75,.92,1],cannon:[.15,.15,.18],pmagic:[.55,.9,1]}[t]||[1,1,1]}
@@ -1901,7 +1909,7 @@ window.addEventListener('resize',resize);resize();
 function bindAttr(buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(LOC.aP,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(LOC.aT,2,gl.FLOAT,false,32,12);gl.vertexAttribPointer(LOC.aC,3,gl.FLOAT,false,32,20)}
 function heroModel(box,id,sw,atk,cape,tl){
  const armR=(tl==='gun'||tl==='minigun'||tl==='laser'||tl==='sniper')?1.45+atk*.25:((tl==='sword'||tl==='hammer'||tl==='staff')?.55+sw*.3+atk:sw+atk);
- const SID=(wdOn&&id===HERO_IDS[hsIdx])?wdPrev:(SUITW[id]||'none'),SUt=SUITS[SID];
+ const SID=RSUIT!=null?RSUIT:(wdOn&&id===HERO_IDS[hsIdx])?wdPrev:(SUITW[id]||'none'),SUt=SUITS[SID];
  if(SUt&&SID!=='none')suitModel(box,id,SUt,sw,armR,cape);
  else if(id==='ayan'){const CP=[.86,.2,.22],SH=[.98,.78,.18],PA=[.16,.17,.24],SKN=[.95,.8,.66],HR=[.09,.07,.07],HR2=[.2,.17,.17],WH=[.97,.97,.97],EY=[.16,.1,.07],RD=[.86,.2,.22];
   box(-.24,.3,.15,.24,1.3,.19,CP,1.3,cape);
@@ -1991,7 +1999,7 @@ function render(time){
  gl.disable(gl.BLEND);
  const farR=CW().fog[1]+14;for(let ci=0;ci<chunks.length;ci++){const ch=chunks[ci];if(ch.oc&&Math.hypot((ci%NCX)*CS+8-camPos[0],((ci/NCX)|0)*CS+8-camPos[2])<farR){bindAttr(ch.ob);gl.drawArrays(gl.TRIANGLES,0,ch.oc)}}
  const rg=CW().ring,rb=rg==='sea'?floorRing:rg==='snow'?snowRing:rg==='lava'?lavaRing:rg==='clouds'?cloudRing:rg==='moon'?moonRing:rg==='fgrass'?fgRing:grassRing;bindAttr(rb.b);gl.drawArrays(gl.TRIANGLES,0,rb.c);
- const dyn=[];if(view3)buildModel(dyn);drawMobs(dyn,rdt);const nTri=dyn.length/8;
+ const dyn=[];if(view3)buildModel(dyn);drawRemotes(dyn,rdt);drawMobs(dyn,rdt);const nTri=dyn.length/8;
  if(target&&!mobTarget&&tool==='hand'){const{x,y,z}=target,e=.004,a=x-e,b=y-e,c=z-e,A=x+1+e,B=y+1+e,C=z+1+e,L=.05;
   const ed=[[a,b,c,A,b,c],[a,B,c,A,B,c],[a,b,C,A,b,C],[a,B,C,A,B,C],[a,b,c,a,B,c],[A,b,c,A,B,c],[a,b,C,a,B,C],[A,b,C,A,B,C],[a,b,c,a,b,C],[A,b,c,A,b,C],[a,B,c,a,B,C],[A,B,c,A,B,C]];
   for(const s of ed)dyn.push(s[0],s[1],s[2],WU,WV,L,L,L,s[3],s[4],s[5],WU,WV,L,L,L)}
@@ -2047,6 +2055,10 @@ const SUIT_IDS=Object.keys(SUITS);
 let SUITW={};try{SUITW=JSON.parse(localStorage.getItem('kubia_suits'))||{}}catch(e){}
 let wdOn=false,wdPrev='none',wdReturn='title';
 const RBW=[[1,.3,.3],[1,.6,.18],[1,.86,.22],[.3,.82,.35],[.25,.62,1],[.6,.35,.95]];
+let RSUIT=null;
+function SUITCOLOF(h,sid){const s=SUITS[sid||'none'];if(s&&s.sh)return s.sh;return {marsel:[.97,.5,.16],tamerlan:[.23,.43,.88],ilmira:[.5,.25,.86],ayan:[.86,.2,.22]}[h]||[.97,.5,.16]}
+function drawRemotes(a,dt){if(!NET.on)return;const k=Math.min(1,(dt||.016)*10);for(const r of NET.pl.values()){if(r.w!==curW||r.dx==null)continue;const ox=r.dx,oz=r.dz;r.dx+=(r.x-r.dx)*k;r.dy+=(r.y-r.dy)*k;r.dz+=(r.z-r.dz)*k;let dyaw=r.yw-r.dyw;while(dyaw>Math.PI)dyaw-=Math.PI*2;while(dyaw<-Math.PI)dyaw+=Math.PI*2;r.dyw+=dyaw*k;const sp=Math.hypot(r.dx-ox,r.dz-oz)/((dt||.016));r.walk+=((sp>.5?1:0)-r.walk)*Math.min(1,(dt||.016)*8);r.ph+=sp*(dt||.016)*2.4;
+ RSUIT=r.s||'none';const col=SUITCOLOF(r.h,r.s);try{if(r.v==='car'){carBody(boxer(a,r.dx,r.dy,r.dz,r.dyw),col,[1,1,1],{ph:r.ph});heroModel(boxer(a,r.dx,r.dy-.3,r.dz,r.dyw),r.h,0,0,-.1,r.tl)}else if(r.v==='plane'){planeBody(boxer(a,r.dx,r.dy,r.dz,r.dyw),col);heroModel(boxer(a,r.dx,r.dy-.3,r.dz,r.dyw),r.h,0,0,-.1,r.tl)}else heroModel(boxer(a,r.dx,r.dy,r.dz,r.dyw),r.h,Math.sin(r.ph)*.75*r.walk,0,-.1-r.walk*.3,r.tl)}finally{RSUIT=null}}}
 function SUITCOL(){const s=SUITS[SUITW[heroId||'marsel']||'none'];if(s&&s.sh)return s.sh;return {marsel:[.97,.5,.16],tamerlan:[.23,.43,.88],ilmira:[.5,.25,.86],ayan:[.86,.2,.22]}[heroId||'marsel']}
 function suitModel(box,id,u,sw,armR,cape){const L=LOOK[id]||LOOK.marsel,WH=[.97,.97,.98],DK=[.08,.08,.1];
  if(u.cape==='rainbow'){for(let i=0;i<6;i++)box(-.26+i*.0867,.3,.15,-.26+(i+1)*.0867,1.3,.19,RBW[i],1.3,cape)}else if(u.cape)box(-.26,.3,.15,.26,1.3,.19,u.cape,1.3,cape);
@@ -2254,6 +2266,95 @@ $('cartoonBtn').onclick=()=>{initAudio();playIntro(()=>{})};
 // slow orbit on title
 (function orbit(){if($('title').classList.contains('on')){P.yaw+=.0015;requestAnimationFrame(orbit)}})();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+/* ================= multiplayer (PeerJS) ================= */
+const NET_PFX='kubia7-',NET_ABC='ABCDEFGHJKLMNPRSTUVWXYZ23456789';
+function loadPeer(cb,err){if(window.Peer)return cb();const urls=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
+ const tryOne=()=>{if(i>=urls.length){err();return}const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?cb():tryOne();s.onerror=tryOne;document.head.appendChild(s)};tryOne()}
+function netSendTo(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
+function netSendAll(m,except){if(NET.host){for(const c of NET.conns)if(c!==except)netSendTo(c,m)}else if(NET.guest)netSendTo(NET.hc,m)}
+function netMyState(){return{t:'p',w:curW,h:heroId||'marsel',s:SUITW[heroId||'marsel']||'none',v:inPlaneNow()?'plane':inCarNow()?'car':'',tl:tool,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yw:+P.yaw.toFixed(2),hp}}
+function netPlayer(id,m){let r=NET.pl.get(id);const isNew=!r;if(!r){r={id,walk:0,ph:0,inv:0};NET.pl.set(id,r)}
+ Object.assign(r,{w:m.w,h:m.h,s:m.s,v:m.v,tl:m.tl,x:m.x,y:m.y,z:m.z,yw:m.yw,hp:m.hp});if(r.dx==null||Math.hypot(r.dx-r.x,r.dz-r.z)>12){r.dx=r.x;r.dy=r.y;r.dz=r.z;r.dyw=r.yw}
+ if(isNew&&HEROES[m.h]){radio('ilmira',HEROES[m.h].name+' в игре! Играйте вместе.');beep(660,.1,'triangle',.05);beep(880,.15,'triangle',.05,.1)}return r}
+function netTarget(m){if(!NET.host||!NET.pl.size)return P;let best=P,bd=hp>0?Math.hypot(P.x-m.x,P.y-m.y,P.z-m.z):1e9;for(const r of NET.pl.values()){if(r.w!==curW||!(r.hp>0))continue;const d=Math.hypot(r.x-m.x,r.y-m.y,r.z-m.z);if(d<bd){bd=d;best=r}}return best}
+function hurtT(T,d,ux,uz){if(T===P){hurtPlayer(d,ux,uz);return}if(T.inv>0)return;T.inv=.8;netSendTo(T.c,{t:'hurt',d,ux:+(ux||0).toFixed(2),uz:+(uz||0).toFixed(2)})}
+function netHitRemote(b){for(const r of NET.pl.values()){if(r.w!==curW)continue;if(Math.abs(b.x-r.x)<.45&&Math.abs(b.z-r.z)<.45&&b.y>r.y&&b.y<r.y+1.85)return r}return null}
+function netApplyBlocks(l){NET.applying=true;try{for(let j=0;j<l.length;j+=2){const i=l[j],b=l[j+1],x=i%W,z=((i/W)|0)%D,y=(i/(W*D))|0;setBlock(x,y,z,b)}}finally{NET.applying=false}}
+function netWorldMsg(){return{t:'world',w:curW,seed,e:Array.from(edits).flat(),bd:bossDead,pos:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)]}}
+function netApplyWorld(m){NET.applying=true;try{
+ curW=m.w;P.car=!!(CW().car||CW().plane);P.carV=0;OUTLIQ=CW().ring==='lava'?LAVA:CW().ring==='clouds'?AIR:WATER;flakes=[];
+ for(const id of['map','title','heroSel','wardrobe','armory','modal','story'])$(id).classList.remove('on');heroView=false;wdOn=false;arOn=false;$('hud').classList.add('on');
+ resetMobs();kills=0;lavaWarned=false;setMode('break');generate(m.seed);const e=m.e||[];for(let j=0;j<e.length;j+=2){world[e[j]]=e[j+1];edits.set(e[j],e[j+1])}scanCrystals();bossDead=!!m.bd;
+ rebuildAll();if(m.pos){P.x=m.pos[0]+1.2;P.y=m.pos[1];P.z=m.pos[2]+1.2;P.yaw=m.pos[3];P.vx=P.vy=P.vz=0;let g=0;while(collides(P.x,P.y,P.z)&&g++<30)P.y++}else spawn();
+ worldLoaded=true;started=true;updateHUD();updateHearts();selectSlot(sel||0);buildTools();paused=false;
+ radio('ilmira','Ты в мире «'+CW().name+'» вместе с друзьями! Код игры: '+NET.room)}finally{NET.applying=false}}
+function netSnap(){const ms=[];for(const m of mobs){if(m.dead)continue;ms.push([m.k,m.type,+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),Math.ceil(m.hp),m.maxhp,(m.attackT>0?1:0)|(m.throwT>0?2:0)|(m.enr?4:0)|(m.chT>0?8:0)|(m.flash>0?16:0)])}
+ const ss=[];for(const b of shots){if(ss.length>40)break;if(b.type==='bomb')continue;ss.push([b.type,+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2),+b.vx.toFixed(1),+b.vy.toFixed(1),+b.vz.toFixed(1),b.g])}
+ return{t:'m',w:curW,ms,ss}}
+function netApplySnap(m){if(m.w!==curW||!worldLoaded)return;const have=new Map(mobs.map(x=>[x.k,x])),seen=new Set();
+ for(const q of m.ms){const[k,type,x,y,z,yw,h,mh,f]=q;if(!MOBS[type])continue;let o=have.get(k);if(!o||o.dead){o=makeMob(type,x,y,z);o.k=k;o.tx=x;o.ty=y;o.tz=z;mobs.push(o)}
+  o.tx=x;o.ty=y;o.tz=z;o.tyaw=yw;o.hp=h;o.maxhp=mh;o.attackT=f&1?.2:0;o.throwT=f&2?.2:0;o.enr=!!(f&4);o.chT=f&8?.1:0;if(f&16)o.flash=Math.max(o.flash,.1);seen.add(k)}
+ for(const o of mobs)if(!o.dead&&!seen.has(o.k)){o.dead=.001;burst(o.x,o.y+o.hh*.5,o.z,[1,1,1],8)}
+ shots=shots.filter(b=>b.own==='p').concat(m.ss.map(q=>({type:q[0],x:q[1],y:q[2],z:q[3],vx:q[4],vy:q[5],vz:q[6],g:q[7],own:'n',life:.4,r:0,dmg:0})))}
+function netGuestMobs(dt){const k=Math.min(1,dt*10);for(const m of mobs){if(m.dead){m.dead+=dt;continue}if(m.tx==null)continue;const ox=m.x,oz=m.z;m.x+=(m.tx-m.x)*k;m.y+=(m.ty-m.y)*k;m.z+=(m.tz-m.z)*k;
+  let d=(m.tyaw||0)-m.yaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;m.yaw+=d*k;const hs=Math.hypot(m.x-ox,m.z-oz)/(dt||.016);m.walk+=((hs>.4?1:0)-m.walk)*Math.min(1,dt*8);m.ph+=hs*dt*2.4/m.s;m.flash=Math.max(0,m.flash-dt)}
+ mobs=mobs.filter(m=>!m.dead||m.dead<.45)}
+function netMsg(c,m){if(!m||!m.t)return;
+ if(NET.host){
+  if(m.t==='hello'||m.t==='p'){const r=netPlayer(c.peer,m);r.c=c;if(m.t==='hello'){if(worldLoaded)netSendTo(c,netWorldMsg());netSendTo(c,Object.assign(netMyState(),{id:'H'}));for(const o of NET.pl.values())if(o!==r)netSendTo(c,{t:'p',id:o.id,w:o.w,h:o.h,s:o.s,v:o.v,tl:o.tl,x:o.x,y:o.y,z:o.z,yw:o.yw,hp:o.hp})}
+   else netSendAll(Object.assign({},m,{id:c.peer}),c)}
+  else if(m.t==='bs'){if(m.w===curW){netApplyBlocks(m.l);netSendAll(m,c)}}
+  else if(m.t==='hit'){const o=mobs.find(x=>x.k===m.k&&!x.dead);if(o){NET.applying=true;try{hitMob(o,m.d,m.fx,m.fz)}finally{NET.applying=false}}}
+  else if(m.t==='cr'){if(m.w===curW&&crystals.some(q=>q[0]===m.x&&q[1]===m.y&&q[2]===m.z)){NET.applying=true;try{gotCrystal(m.x,m.y,m.z)}finally{NET.applying=false}netSendAll(m,c)}}}
+ else{
+  if(m.t==='world'){netApplyWorld(m)}
+  else if(m.t==='p'){if(m.id!==NET.myId)netPlayer(m.id,m)}
+  else if(m.t==='gone'){NET.pl.delete(m.id)}
+  else if(m.t==='bs'){if(m.w===curW)netApplyBlocks(m.l)}
+  else if(m.t==='m'){netApplySnap(m)}
+  else if(m.t==='hurt'){hurtPlayer(m.d,m.ux,m.uz)}
+  else if(m.t==='cr'){if(m.w===curW&&crystals.some(q=>q[0]===m.x&&q[1]===m.y&&q[2]===m.z)){NET.applying=true;try{gotCrystal(m.x,m.y,m.z)}finally{NET.applying=false}}}
+  else if(m.t==='boss'){if(m.w===curW&&!bossDead){NET.applying=true;try{for(const o of mobs)if(o.boss)o.dead=.001;bossDefeated()}finally{NET.applying=false}}}}}
+let netTickN=0;
+setInterval(()=>{if(!NET.on)return;netTickN++;
+ for(const r of NET.pl.values())if(r.inv>0)r.inv-=.1;
+ if(worldLoaded&&$('hud').classList.contains('on')){const st=netMyState();if(NET.host)st.id='H';netSendAll(st)}
+ if(NET.out.length&&worldLoaded){netSendAll({t:'bs',w:curW,l:NET.out});NET.out=[]}
+ if(NET.host&&worldLoaded){const key=curW+':'+seed;if(NET.sentW!==key){NET.sentW=key;netSendAll(netWorldMsg())}if(NET.conns.length&&netTickN%1===0)netSendAll(netSnap())}
+ const chip=$('netChip');if(chip){chip.style.display='flex';chip.textContent='🌐 '+NET.room+' · 👥 '+(1+[...NET.pl.values()].filter(r=>r.w===curW).length)}},110);
+function netHostConn(c){c.on('open',()=>{NET.conns.push(c)});c.on('data',m=>netMsg(c,m));
+ c.on('close',()=>{NET.conns=NET.conns.filter(x=>x!==c);const r=NET.pl.get(c.peer);if(r){NET.pl.delete(c.peer);netSendAll({t:'gone',id:c.peer});if(HEROES[r.h])radio('ilmira',HEROES[r.h].name+' вышел из игры.')}});c.on('error',()=>{})}
+function netBusy(txt){modal(`<h2>🌐 Сетевая игра</h2><p>${txt}</p>`,[['ОТМЕНА','gray',()=>{netLeave(true);closeModal()}]])}
+function netErr(txt){netLeave(true);modal(`<h2>🌐 Не получилось</h2><p>${txt}</p>`,[['ПОНЯТНО','',()=>{closeModal();if(!worldLoaded||!$('hud').classList.contains('on'))$('title').classList.add('on')}]])}
+function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_ABC[Math.random()*NET_ABC.length|0];return s}
+function netCreate(){initAudio();netBusy('Подключаюсь к интернету…');loadPeer(()=>{let tries=0;const go=()=>{const code=netCode(),peer=new Peer(NET_PFX+code,{debug:0});NET.peer=peer;
+  peer.on('open',()=>{Object.assign(NET,{on:true,host:true,guest:false,room:code,conns:[],sentW:null});NET.pl.clear();
+   const inGame=worldLoaded&&$('hud').classList.contains('on')||paused&&worldLoaded&&!$('title').classList.contains('on')&&!$('map').classList.contains('on');
+   modal(`<h2>🌐 Игра создана!</h2><p>Скажи друзьям этот код:</p><div class="netCodeBig px">${code}</div><p>Друзья нажимают «Играть вместе» → «Присоединиться» и вводят код. Они появятся рядом с тобой в твоём мире.</p>`,
+    [inGame?['ИГРАТЬ ▶','',()=>{closeModal()}]:['ВЫБРАТЬ МИР ▶','',()=>{closeModal();$('title').classList.remove('on');showMap()}]])});
+  peer.on('connection',netHostConn);
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries++<4){try{peer.destroy()}catch(_){}go()}else if(!NET.on)netErr('Не удалось создать игру. Проверь интернет и попробуй ещё раз.')});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){}})};go()},()=>netErr('Нет связи с интернетом — сетевая игра недоступна. Проверь интернет.'))}
+function netJoin(code){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==4){netAskCode('Код — это 4 буквы или цифры.');return}initAudio();netBusy('Ищу игру '+code+'…');
+ loadPeer(()=>{const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
+  peer.on('open',id=>{NET.myId=id;const c=peer.connect(NET_PFX+code,{reliable:true});NET.hc=c;
+   c.on('open',()=>{ok=true;Object.assign(NET,{on:true,guest:true,host:false,room:code});NET.pl.clear();netSendTo(c,Object.assign(netMyState(),{t:'hello'}));
+    modal(`<h2>🌐 Подключено!</h2><p>Ты в игре <b>${code}</b>. Ждём, когда хозяин зайдёт в мир…</p>`,[['ОТМЕНА','gray',()=>{netLeave();closeModal()}]])});
+   c.on('data',m=>netMsg(c,m));c.on('close',()=>{if(NET.guest)netLeave(false,'Хозяин игры вышел. Сетевая игра закончилась.')});c.on('error',()=>{})});
+  peer.on('error',e=>{if(e&&e.type==='peer-unavailable')netErr('Игра с кодом '+code+' не найдена. Проверь код — может, хозяин ещё не создал игру.');else if(!ok)netErr('Не удалось подключиться. Проверь интернет и попробуй ещё раз.')});
+  setTimeout(()=>{if(!ok&&NET.peer===peer)netErr('Не удалось подключиться к игре '+code+'. Попробуйте оба подключиться к одному Wi-Fi.')},15000)},()=>netErr('Нет связи с интернетом — сетевая игра недоступна. Проверь интернет.'))}
+function netLeave(quiet,msg){const wasGuest=NET.guest;try{if(NET.peer)NET.peer.destroy()}catch(e){}Object.assign(NET,{on:false,host:false,guest:false,peer:null,hc:null,conns:[],out:[],room:'',sentW:null});NET.pl.clear();
+ const chip=$('netChip');if(chip)chip.style.display='none';
+ if(wasGuest){worldLoaded=false;mobs=[];shots=[];if(!quiet)modal(`<h2>🌐 Сетевая игра закончилась</h2><p>${msg||'Ты вышел из сетевой игры.'}</p>`,[['К КАРТЕ МИРОВ','',()=>{closeModal();showMap()}]]);else showMap()}
+ else if(!quiet&&msg)radio('ilmira',msg)}
+function netAskCode(err){modal(`<h2>🌐 Присоединиться</h2><p>Введи код игры, который сказал друг:</p><input id="netCodeIn" class="netIn px" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="КОД">${err?`<p style="color:#ff8a8a">${err}</p>`:''}`,
+ [['ВОЙТИ ▶','',()=>netJoin($('netCodeIn').value)],['НАЗАД','gray',()=>showNet()]]);setTimeout(()=>{const i=$('netCodeIn');if(i){i.focus();i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')netJoin(i.value)}}},50)}
+function showNet(){if(NET.on){modal(`<h2>🌐 Сетевая игра</h2><p>Код игры: <b>${NET.room}</b>. Игроков: ${1+NET.pl.size}.</p>`,[['ПРОДОЛЖИТЬ','',closeModal],['ВЫЙТИ ИЗ СЕТЕВОЙ ИГРЫ','gray',()=>{closeModal();netLeave()}]]);return}
+ modal(`<h2>🌐 Играть вместе</h2><p>Один игрок создаёт игру и говорит друзьям код. Остальные вводят код и попадают в тот же мир. Нужен интернет, лучше — один Wi-Fi.</p>`,
+ [['СОЗДАТЬ ИГРУ','',netCreate],['ПРИСОЕДИНИТЬСЯ','',()=>netAskCode()],['НАЗАД','gray',()=>{closeModal();if(!worldLoaded||!$('hud').classList.contains('on'))$('title').classList.add('on')}]])}
+$('netBtn').onclick=()=>{showNet()};
+window.addEventListener('beforeunload',()=>{try{if(NET.peer)NET.peer.destroy()}catch(e){}});
+
 requestAnimationFrame(frame);
 </script>
 </body>
