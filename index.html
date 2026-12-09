@@ -2266,10 +2266,43 @@ $('cartoonBtn').onclick=()=>{initAudio();playIntro(()=>{})};
 // slow orbit on title
 (function orbit(){if($('title').classList.contains('on')){P.yaw+=.0015;requestAnimationFrame(orbit)}})();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+/* ---- KPeer: room connections relayed through public MQTT brokers (works through any Wi-Fi / mobile network) ---- */
+const KP_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const KP_TOPIC=id=>'kubia7/room/'+String(id).replace(/^kubia7-/,'');
+class KConn{constructor(p,rid,cid,cl){this.p=p;this.peer=rid;this.cid=cid;this.cl=cl;this.open=false;this.h={};this.seen=Date.now()}
+ on(e,f){(this.h[e]=this.h[e]||[]).push(f)}_emit(e,...a){(this.h[e]||[]).forEach(f=>{try{f(...a)}catch(err){console.error(err)}})}
+ send(d){if(!this.open)return;const q=d&&(d.t==='p'||d.t==='m')?0:1;this.p._pub(this.cl,{k:'d',to:this.peer,from:this.p.id,cid:this.cid,d},q)}
+ close(){if(!this.open)return;this.open=false;try{this.p._pub(this.cl,{k:'close',to:this.peer,from:this.p.id,cid:this.cid},1)}catch(e){}this._emit('close')}}
+class KPeer{constructor(id){this.host=typeof id==='string';this.id=this.host?id:('g'+Math.random().toString(36).slice(2,10));this.h={};this.conns={};this.cls=[];this.dead=false;
+  this.hb=setInterval(()=>{const now=Date.now();for(const c of Object.values(this.conns))if(c.open&&now-c.seen>9000){c.open=false;c._emit('close')}},1500);
+  if(this.host){const topic=KP_TOPIC(this.id);let fails=0,opened=false;
+   KP_BROKERS.forEach(url=>this._client(url,topic,cl=>{if(!opened){opened=true;this._emit('open',this.id)}},()=>{if(++fails===KP_BROKERS.length&&!opened)this._emit('error',{type:'network'})}))}
+  else setTimeout(()=>this._emit('open',this.id),0)}
+ on(e,f){(this.h[e]=this.h[e]||[]).push(f)}_emit(e,...a){(this.h[e]||[]).forEach(f=>{try{f(...a)}catch(err){console.error(err)}})}
+ _client(url,topic,ok,fail){let done=false;let cl;try{cl=mqtt.connect(url,{clientId:'kb_'+Math.random().toString(36).slice(2,12),clean:true,connectTimeout:6000,reconnectPeriod:0,keepalive:30})}catch(e){fail();return null}
+  cl._topic=topic;cl._url=url;
+  cl.on('connect',()=>{cl.subscribe(topic,{qos:1},err=>{if(done)return;done=true;if(err){try{cl.end(true)}catch(_){}fail();return}this.cls.push(cl);ok(cl)})});
+  cl.on('error',()=>{if(!done){done=true;try{cl.end(true)}catch(_){}fail()}});
+  cl.on('close',()=>{if(!done){done=true;fail()}});
+  cl.on('message',(t,pl)=>{let m;try{m=JSON.parse(pl.toString())}catch(e){return}this._on(cl,m)});
+  setTimeout(()=>{if(!done){done=true;try{cl.end(true)}catch(_){}fail()}},8000);return cl}
+ _pub(cl,m,q){if(!cl||this.dead)return;try{cl.publish(cl._topic,JSON.stringify(m),{qos:q||0})}catch(e){}}
+ _on(cl,m){if(this.dead||!m||m.to!==this.id)return;let c=this.conns[m.cid];if(c)c.seen=Date.now();
+  if(m.k==='conn'&&this.host){if(!c){c=new KConn(this,m.from,m.cid,cl);this.conns[m.cid]=c;this._emit('connection',c)}this._pub(cl,{k:'ack',to:m.from,from:this.id,cid:m.cid},1);if(!c.open){c.open=true;setTimeout(()=>c._emit('open'),0)}}
+  else if(m.k==='ack'&&c&&!c.open){c.open=true;c._acked=true;c._emit('open')}
+  else if(m.k==='d'&&c){if(!c.open&&this.host){c.open=true;c._emit('open')}c._emit('data',m.d)}
+  else if(m.k==='close'&&c&&c.open){c.open=false;c._emit('close')}}
+ connect(rid){const cid=Math.random().toString(36).slice(2,12),topic=KP_TOPIC(rid),c=new KConn(this,rid,cid,null);this.conns[cid]=c;let i=0,anyBroker=false;
+  const next=()=>{if(this.dead||c.open)return;if(i>=KP_BROKERS.length){this._emit('error',{type:anyBroker?'peer-unavailable':'network'});return}const url=KP_BROKERS[i++];
+   this._client(url,topic,cl=>{anyBroker=true;c.cl=cl;let tries=0;const ask=()=>{if(c.open||this.dead)return;if(tries++>=3){try{cl.end(true)}catch(_){}this.cls=this.cls.filter(x=>x!==cl);c.cl=null;next();return}this._pub(cl,{k:'conn',to:rid,from:this.id,cid},1);setTimeout(ask,1600)};ask()},next)};
+  next();return c}
+ destroy(){clearInterval(this.hb);for(const c of Object.values(this.conns)){try{if(c.open)this._pub(c.cl,{k:'close',to:c.peer,from:this.id,cid:c.cid},1)}catch(e){}c.open=false}this.dead=true;setTimeout(()=>{for(const cl of this.cls)try{cl.end(true)}catch(e){}},300)}
+ reconnect(){}}
+
 /* ================= multiplayer (PeerJS) ================= */
 const NET_PFX='kubia7-',NET_ABC='ABCDEFGHJKLMNPRSTUVWXYZ23456789';
-function loadPeer(cb,err){if(window.Peer)return cb();const urls=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
- const tryOne=()=>{if(i>=urls.length){err();return}const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?cb():tryOne();s.onerror=tryOne;document.head.appendChild(s)};tryOne()}
+function loadPeer(cb,err){if(window.mqtt)return cb();const urls=['https://unpkg.com/mqtt@5.11.0/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5.11.0/dist/mqtt.min.js'];let i=0;
+ const tryOne=()=>{if(i>=urls.length){err();return}const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.mqtt?cb():tryOne();s.onerror=tryOne;document.head.appendChild(s)};tryOne()}
 function netSendTo(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
 function netSendAll(m,except){if(NET.host){for(const c of NET.conns)if(c!==except)netSendTo(c,m)}else if(NET.guest)netSendTo(NET.hc,m)}
 function netMyState(){return{t:'p',w:curW,h:heroId||'marsel',s:SUITW[heroId||'marsel']||'none',v:inPlaneNow()?'plane':inCarNow()?'car':'',tl:tool,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yw:+P.yaw.toFixed(2),hp}}
@@ -2281,7 +2314,7 @@ function hurtT(T,d,ux,uz){if(T===P){hurtPlayer(d,ux,uz);return}if(T.inv>0)return
 function netHitRemote(b){for(const r of NET.pl.values()){if(r.w!==curW)continue;if(Math.abs(b.x-r.x)<.45&&Math.abs(b.z-r.z)<.45&&b.y>r.y&&b.y<r.y+1.85)return r}return null}
 function netApplyBlocks(l){NET.applying=true;try{for(let j=0;j<l.length;j+=2){const i=l[j],b=l[j+1],x=i%W,z=((i/W)|0)%D,y=(i/(W*D))|0;setBlock(x,y,z,b)}}finally{NET.applying=false}}
 function netWorldMsg(){return{t:'world',w:curW,seed,e:Array.from(edits).flat(),bd:bossDead,pos:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)]}}
-function netApplyWorld(m){NET.applying=true;try{
+function netApplyWorld(m){NET.gotWorld=true;NET.applying=true;try{
  curW=m.w;P.car=!!(CW().car||CW().plane);P.carV=0;OUTLIQ=CW().ring==='lava'?LAVA:CW().ring==='clouds'?AIR:WATER;flakes=[];
  for(const id of['map','title','heroSel','wardrobe','armory','modal','story'])$(id).classList.remove('on');heroView=false;wdOn=false;arOn=false;$('hud').classList.add('on');
  resetMobs();kills=0;lavaWarned=false;setMode('break');generate(m.seed);const e=m.e||[];for(let j=0;j<e.length;j+=2){world[e[j]]=e[j+1];edits.set(e[j],e[j+1])}scanCrystals();bossDead=!!m.bd;
@@ -2318,31 +2351,32 @@ function netMsg(c,m){if(!m||!m.t)return;
 let netTickN=0;
 setInterval(()=>{if(!NET.on)return;netTickN++;
  for(const r of NET.pl.values())if(r.inv>0)r.inv-=.1;
- if(worldLoaded&&$('hud').classList.contains('on')){const st=netMyState();if(NET.host)st.id='H';netSendAll(st)}
+ if(netTickN%15===0)netSendAll({t:'ping'});
+ if(worldLoaded&&$('hud').classList.contains('on')&&netTickN%2===0){const st=netMyState();if(NET.host)st.id='H';netSendAll(st)}
  if(NET.out.length&&worldLoaded){netSendAll({t:'bs',w:curW,l:NET.out});NET.out=[]}
- if(NET.host&&worldLoaded){const key=curW+':'+seed;if(NET.sentW!==key){NET.sentW=key;netSendAll(netWorldMsg())}if(NET.conns.length&&netTickN%1===0)netSendAll(netSnap())}
+ if(NET.host&&worldLoaded){const key=curW+':'+seed;if(NET.sentW!==key){NET.sentW=key;netSendAll(netWorldMsg())}if(NET.conns.length&&netTickN%2===1)netSendAll(netSnap())}
  const chip=$('netChip');if(chip){chip.style.display='flex';chip.textContent='🌐 '+NET.room+' · 👥 '+(1+[...NET.pl.values()].filter(r=>r.w===curW).length)}},110);
 function netHostConn(c){c.on('open',()=>{NET.conns.push(c)});c.on('data',m=>netMsg(c,m));
  c.on('close',()=>{NET.conns=NET.conns.filter(x=>x!==c);const r=NET.pl.get(c.peer);if(r){NET.pl.delete(c.peer);netSendAll({t:'gone',id:c.peer});if(HEROES[r.h])radio('ilmira',HEROES[r.h].name+' вышел из игры.')}});c.on('error',()=>{})}
 function netBusy(txt){modal(`<h2>🌐 Сетевая игра</h2><p>${txt}</p>`,[['ОТМЕНА','gray',()=>{netLeave(true);closeModal()}]])}
 function netErr(txt){netLeave(true);modal(`<h2>🌐 Не получилось</h2><p>${txt}</p>`,[['ПОНЯТНО','',()=>{closeModal();if(!worldLoaded||!$('hud').classList.contains('on'))$('title').classList.add('on')}]])}
 function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_ABC[Math.random()*NET_ABC.length|0];return s}
-function netCreate(){initAudio();netBusy('Подключаюсь к интернету…');loadPeer(()=>{let tries=0;const go=()=>{const code=netCode(),peer=new Peer(NET_PFX+code,{debug:0});NET.peer=peer;
+function netCreate(){initAudio();netBusy('Подключаюсь к интернету…');loadPeer(()=>{let tries=0;const go=()=>{const code=netCode(),peer=new KPeer(NET_PFX+code);NET.peer=peer;
   peer.on('open',()=>{Object.assign(NET,{on:true,host:true,guest:false,room:code,conns:[],sentW:null});NET.pl.clear();
    const inGame=worldLoaded&&$('hud').classList.contains('on')||paused&&worldLoaded&&!$('title').classList.contains('on')&&!$('map').classList.contains('on');
    modal(`<h2>🌐 Игра создана!</h2><p>Скажи друзьям этот код:</p><div class="netCodeBig px">${code}</div><p>Друзья нажимают «Играть вместе» → «Присоединиться» и вводят код. Они появятся рядом с тобой в твоём мире.</p>`,
     [inGame?['ИГРАТЬ ▶','',()=>{closeModal()}]:['ВЫБРАТЬ МИР ▶','',()=>{closeModal();$('title').classList.remove('on');showMap()}]])});
   peer.on('connection',netHostConn);
-  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries++<4){try{peer.destroy()}catch(_){}go()}else if(!NET.on)netErr('Не удалось создать игру. Проверь интернет и попробуй ещё раз.')});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){}})};go()},()=>netErr('Нет связи с интернетом — сетевая игра недоступна. Проверь интернет.'))}
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries++<4){try{peer.destroy()}catch(_){}go()}else if(!NET.on)netErr('Не удалось создать игру: нет связи с игровым сервером. Проверь интернет (лучше Wi-Fi) и попробуй ещё раз.<br><small style="opacity:.6">код ошибки: '+((e&&e.type)||'?')+'</small>')});
+  };go()},()=>netErr('Не удалось загрузить сетевой модуль. Проверь интернет. Если игра открыта внутри Claude — открой её с GitHub.'))}
 function netJoin(code){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==4){netAskCode('Код — это 4 буквы или цифры.');return}initAudio();netBusy('Ищу игру '+code+'…');
- loadPeer(()=>{const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
+ loadPeer(()=>{const peer=new KPeer();NET.peer=peer;let ok=false;
   peer.on('open',id=>{NET.myId=id;const c=peer.connect(NET_PFX+code,{reliable:true});NET.hc=c;
    c.on('open',()=>{ok=true;Object.assign(NET,{on:true,guest:true,host:false,room:code});NET.pl.clear();netSendTo(c,Object.assign(netMyState(),{t:'hello'}));
-    modal(`<h2>🌐 Подключено!</h2><p>Ты в игре <b>${code}</b>. Ждём, когда хозяин зайдёт в мир…</p>`,[['ОТМЕНА','gray',()=>{netLeave();closeModal()}]])});
+    modal(`<h2>🌐 Подключено!</h2><p>Ты в игре <b>${code}</b>. Ждём, когда хозяин зайдёт в мир…</p>`,[['ОТМЕНА','gray',()=>{netLeave();closeModal()}]]);NET.gotWorld=false;const re=()=>{if(NET.guest&&!NET.gotWorld&&NET.hc===c){netSendTo(c,Object.assign(netMyState(),{t:'hello'}));setTimeout(re,4000)}};setTimeout(re,4000)});
    c.on('data',m=>netMsg(c,m));c.on('close',()=>{if(NET.guest)netLeave(false,'Хозяин игры вышел. Сетевая игра закончилась.')});c.on('error',()=>{})});
-  peer.on('error',e=>{if(e&&e.type==='peer-unavailable')netErr('Игра с кодом '+code+' не найдена. Проверь код — может, хозяин ещё не создал игру.');else if(!ok)netErr('Не удалось подключиться. Проверь интернет и попробуй ещё раз.')});
-  setTimeout(()=>{if(!ok&&NET.peer===peer)netErr('Не удалось подключиться к игре '+code+'. Попробуйте оба подключиться к одному Wi-Fi.')},15000)},()=>netErr('Нет связи с интернетом — сетевая игра недоступна. Проверь интернет.'))}
+  peer.on('error',e=>{if(e&&e.type==='peer-unavailable')netErr('Игра с кодом '+code+' не найдена. Проверь код и что у друга открыт экран «Игра создана».');else if(!ok)netErr('Не удалось подключиться: нет связи с игровым сервером. Проверь интернет и попробуй ещё раз.<br><small style="opacity:.6">код ошибки: '+((e&&e.type)||'?')+'</small>')});
+  setTimeout(()=>{if(!ok&&NET.peer===peer)netErr('Не удалось подключиться к игре '+code+'. Проверь код и интернет и попробуй ещё раз.')},40000)},()=>netErr('Не удалось загрузить сетевой модуль. Проверь интернет. Если игра открыта внутри Claude — открой её с GitHub.'))}
 function netLeave(quiet,msg){const wasGuest=NET.guest;try{if(NET.peer)NET.peer.destroy()}catch(e){}Object.assign(NET,{on:false,host:false,guest:false,peer:null,hc:null,conns:[],out:[],room:'',sentW:null});NET.pl.clear();
  const chip=$('netChip');if(chip)chip.style.display='none';
  if(wasGuest){worldLoaded=false;mobs=[];shots=[];if(!quiet)modal(`<h2>🌐 Сетевая игра закончилась</h2><p>${msg||'Ты вышел из сетевой игры.'}</p>`,[['К КАРТЕ МИРОВ','',()=>{closeModal();showMap()}]]);else showMap()}
