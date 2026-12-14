@@ -2266,43 +2266,75 @@ $('cartoonBtn').onclick=()=>{initAudio();playIntro(()=>{})};
 // slow orbit on title
 (function orbit(){if($('title').classList.contains('on')){P.yaw+=.0015;requestAnimationFrame(orbit)}})();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
-/* ---- KPeer: room connections relayed through public MQTT brokers (works through any Wi-Fi / mobile network) ---- */
-const KP_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+/* ---- tiny MQTT 3.1.1 client over WebSocket (no external libraries) ---- */
+class MiniMqtt{constructor(url,cid,h){this.url=url;this.h=h;this.buf=new Uint8Array(0);this.pid=1;this.subs={};this.up=false;this.closed=false;this.enc=new TextEncoder();this.dec=new TextDecoder();
+  try{this.ws=new WebSocket(url,['mqtt'])}catch(e){setTimeout(()=>this._down('ws:'+e.message),0);return}
+  this.ws.binaryType='arraybuffer';
+  this.ws.onopen=()=>{const v=[0,4,77,81,84,84,4,2,0,30],idb=this._str(cid);this._send(0x10,v.concat(idb))};
+  this.ws.onmessage=e=>{const d=new Uint8Array(e.data),n=new Uint8Array(this.buf.length+d.length);n.set(this.buf);n.set(d,this.buf.length);this.buf=n;this._parse()};
+  this.ws.onerror=()=>this._down('ws-error');this.ws.onclose=()=>this._down('ws-closed');
+  this.ping=setInterval(()=>{if(this.up)this._raw([0xC0,0])},20000)}
+ _str(s){const b=this.enc.encode(s);return[b.length>>8,b.length&255,...b]}
+ _len(n){const o=[];do{let b=n%128;n=Math.floor(n/128);if(n>0)b|=128;o.push(b)}while(n>0);return o}
+ _raw(a){try{if(this.ws&&this.ws.readyState===1)this.ws.send(a instanceof Uint8Array?a:new Uint8Array(a))}catch(e){}}
+ _send(h,body){const L=this._len(body.length),o=new Uint8Array(1+L.length+body.length);o[0]=h;o.set(L,1);o.set(body,1+L.length);this._raw(o)}
+ _parse(){for(;;){const b=this.buf;if(b.length<2)return;let m=1,v=0,i=1,c;do{if(i>=b.length)return;c=b[i++];v+=(c&127)*m;m*=128}while(c&128&&i<5);if(b.length<i+v)return;
+   const t=b[0]>>4,fl=b[0]&15,p=b.subarray(i,i+v);this.buf=b.slice(i+v);
+   if(t===2){if(p[1]===0){this.up=true;this.h.up&&this.h.up()}else this._down('refused:'+p[1])}
+   else if(t===9){const id=(p[0]<<8)|p[1],cb=this.subs[id];delete this.subs[id];cb&&cb(p[2]===0x80?'sub-refused':null)}
+   else if(t===3){const q=(fl>>1)&3,tl=(p[0]<<8)|p[1];let k=2+tl;const topic=this.dec.decode(p.subarray(2,k));if(q>0){const id=[p[k],p[k+1]];k+=2;this._raw([0x40,2,id[0],id[1]])}
+    this.h.msg&&this.h.msg(topic,this.dec.decode(p.subarray(k)))}}}
+ subscribe(topic,qos,cb){const id=this.pid++%65000+1;this.subs[id]=cb;this._send(0x82,[id>>8,id&255,...this._str(topic),qos||0])}
+ publish(topic,str,qos){qos=qos?1:0;const pb=this.enc.encode(str),hd=this._str(topic);if(qos){const id=this.pid++%65000+1;hd.push(id>>8,id&255)}
+  const body=new Uint8Array(hd.length+pb.length);body.set(hd);body.set(pb,hd.length);const L=this._len(body.length),o=new Uint8Array(1+L.length+body.length);o[0]=0x30|(qos<<1);o.set(L,1);o.set(body,1+L.length);this._raw(o)}
+ _down(why){if(this.closed)return;this.closed=true;this.up=false;clearInterval(this.ping);try{this.ws&&this.ws.close()}catch(e){}this.h.down&&this.h.down(why)}
+ end(){if(this.closed)return;this._raw([0xE0,0]);this._down('end')}}
+/* ---- KPeer: room connections relayed through public MQTT brokers ---- */
+const KP_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const KP_NAMES=['EMQX','HiveMQ','Eclipse','Mosquitto'];
 const KP_TOPIC=id=>'kubia7/room/'+String(id).replace(/^kubia7-/,'');
 class KConn{constructor(p,rid,cid,cl){this.p=p;this.peer=rid;this.cid=cid;this.cl=cl;this.open=false;this.h={};this.seen=Date.now()}
  on(e,f){(this.h[e]=this.h[e]||[]).push(f)}_emit(e,...a){(this.h[e]||[]).forEach(f=>{try{f(...a)}catch(err){console.error(err)}})}
- send(d){if(!this.open)return;const q=d&&(d.t==='p'||d.t==='m')?0:1;this.p._pub(this.cl,{k:'d',to:this.peer,from:this.p.id,cid:this.cid,d},q)}
+ send(d){if(!this.open)return;const q=d&&(d.t==='p'||d.t==='m')?0:1,s=JSON.stringify(d);
+  if(s.length<40000){this.p._pub(this.cl,{k:'d',to:this.peer,from:this.p.id,cid:this.cid,d},q);return}
+  const mid=Math.random().toString(36).slice(2,9),n=Math.ceil(s.length/40000);for(let i=0;i<n;i++)this.p._pub(this.cl,{k:'dc',to:this.peer,from:this.p.id,cid:this.cid,mid,i,n,s:s.slice(i*40000,(i+1)*40000)},1)}
  close(){if(!this.open)return;this.open=false;try{this.p._pub(this.cl,{k:'close',to:this.peer,from:this.p.id,cid:this.cid},1)}catch(e){}this._emit('close')}}
-class KPeer{constructor(id){this.host=typeof id==='string';this.id=this.host?id:('g'+Math.random().toString(36).slice(2,10));this.h={};this.conns={};this.cls=[];this.dead=false;
-  this.hb=setInterval(()=>{const now=Date.now();for(const c of Object.values(this.conns))if(c.open&&now-c.seen>9000){c.open=false;c._emit('close')}},1500);
+class KPeer{constructor(id){this.host=typeof id==='string';this.id=this.host?id:('g'+Math.random().toString(36).slice(2,10));this.h={};this.conns={};this.cls=[];this.dead=false;this.chunks={};this.log=[];
+  this.hb=setInterval(()=>{const now=Date.now();for(const c of Object.values(this.conns))if(c.open&&now-c.seen>10000){c.open=false;c._emit('close')}},1500);
   if(this.host){const topic=KP_TOPIC(this.id);let fails=0,opened=false;
-   KP_BROKERS.forEach(url=>this._client(url,topic,cl=>{if(!opened){opened=true;this._emit('open',this.id)}},()=>{if(++fails===KP_BROKERS.length&&!opened)this._emit('error',{type:'network'})}))}
+   KP_BROKERS.forEach((url,bi)=>this._client(url,topic,()=>{if(!opened){opened=true;this._emit('open',this.id)}},()=>{if(++fails===KP_BROKERS.length&&!opened)this._emit('error',{type:'network',log:this.log})},bi))}
   else setTimeout(()=>this._emit('open',this.id),0)}
  on(e,f){(this.h[e]=this.h[e]||[]).push(f)}_emit(e,...a){(this.h[e]||[]).forEach(f=>{try{f(...a)}catch(err){console.error(err)}})}
- _client(url,topic,ok,fail){let done=false;let cl;try{cl=mqtt.connect(url,{clientId:'kb_'+Math.random().toString(36).slice(2,12),clean:true,connectTimeout:6000,reconnectPeriod:0,keepalive:30})}catch(e){fail();return null}
-  cl._topic=topic;cl._url=url;
-  cl.on('connect',()=>{cl.subscribe(topic,{qos:1},err=>{if(done)return;done=true;if(err){try{cl.end(true)}catch(_){}fail();return}this.cls.push(cl);ok(cl)})});
-  cl.on('error',()=>{if(!done){done=true;try{cl.end(true)}catch(_){}fail()}});
-  cl.on('close',()=>{if(!done){done=true;fail()}});
-  cl.on('message',(t,pl)=>{let m;try{m=JSON.parse(pl.toString())}catch(e){return}this._on(cl,m)});
-  setTimeout(()=>{if(!done){done=true;try{cl.end(true)}catch(_){}fail()}},8000);return cl}
- _pub(cl,m,q){if(!cl||this.dead)return;try{cl.publish(cl._topic,JSON.stringify(m),{qos:q||0})}catch(e){}}
+ _client(url,topic,ok,fail,bi){let done=false;const name=KP_NAMES[bi]||url,t0=Date.now();
+  const cl=new MiniMqtt(url,'kb_'+Math.random().toString(36).slice(2,12),{
+   up:()=>cl.subscribe(topic,1,err=>{if(done)return;done=true;if(err){this.log.push(name+': '+err);cl.end();fail();return}this.log.push(name+': ок '+(Date.now()-t0)+' мс');this.cls.push(cl);ok(cl)}),
+   down:why=>{this.cls=this.cls.filter(x=>x!==cl);if(!done){done=true;this.log.push(name+': '+why);fail()}},
+   msg:(t,s)=>{let m;try{m=JSON.parse(s)}catch(e){return}this._on(cl,m)}});
+  cl._topic=topic;cl._url=url;cl._name=name;
+  setTimeout(()=>{if(!done){done=true;this.log.push(name+': нет ответа');cl.end();fail()}},9000);return cl}
+ _pub(cl,m,q){if(!cl||this.dead&&m.k!=='close')return;try{cl.publish(cl._topic,JSON.stringify(m),q)}catch(e){}}
  _on(cl,m){if(this.dead||!m||m.to!==this.id)return;let c=this.conns[m.cid];if(c)c.seen=Date.now();
-  if(m.k==='conn'&&this.host){if(!c){c=new KConn(this,m.from,m.cid,cl);this.conns[m.cid]=c;this._emit('connection',c)}this._pub(cl,{k:'ack',to:m.from,from:this.id,cid:m.cid},1);if(!c.open){c.open=true;setTimeout(()=>c._emit('open'),0)}}
-  else if(m.k==='ack'&&c&&!c.open){c.open=true;c._acked=true;c._emit('open')}
-  else if(m.k==='d'&&c){if(!c.open&&this.host){c.open=true;c._emit('open')}c._emit('data',m.d)}
+  if(m.k==='conn'&&this.host){if(!c){c=new KConn(this,m.from,m.cid,cl);this.conns[m.cid]=c;this._emit('connection',c)}else if(c.cl!==cl)return;this._pub(cl,{k:'ack',to:m.from,from:this.id,cid:m.cid},1);if(!c.open){c.open=true;setTimeout(()=>c._emit('open'),0)}}
+  else if(m.k==='ack'&&c&&!c.open){c.open=true;c.cl=cl;for(const o of this.cls.slice())if(o!==cl){o.end()}this.cls=[cl];c._emit('open')}
+  else if((m.k==='d'||m.k==='dc')&&c){if(!c.open&&this.host){c.open=true;c._emit('open')}if(c.cl!==cl)return;
+   if(m.k==='d')c._emit('data',m.d);else{const b=this.chunks[m.mid]||(this.chunks[m.mid]={n:m.n,got:0,p:[]});if(b.p[m.i]==null){b.p[m.i]=m.s;b.got++}if(b.got===b.n){delete this.chunks[m.mid];let d;try{d=JSON.parse(b.p.join(''))}catch(e){return}c._emit('data',d)}}}
   else if(m.k==='close'&&c&&c.open){c.open=false;c._emit('close')}}
- connect(rid){const cid=Math.random().toString(36).slice(2,12),topic=KP_TOPIC(rid),c=new KConn(this,rid,cid,null);this.conns[cid]=c;let i=0,anyBroker=false;
-  const next=()=>{if(this.dead||c.open)return;if(i>=KP_BROKERS.length){this._emit('error',{type:anyBroker?'peer-unavailable':'network'});return}const url=KP_BROKERS[i++];
-   this._client(url,topic,cl=>{anyBroker=true;c.cl=cl;let tries=0;const ask=()=>{if(c.open||this.dead)return;if(tries++>=3){try{cl.end(true)}catch(_){}this.cls=this.cls.filter(x=>x!==cl);c.cl=null;next();return}this._pub(cl,{k:'conn',to:rid,from:this.id,cid},1);setTimeout(ask,1600)};ask()},next)};
-  next();return c}
- destroy(){clearInterval(this.hb);for(const c of Object.values(this.conns)){try{if(c.open)this._pub(c.cl,{k:'close',to:c.peer,from:this.id,cid:c.cid},1)}catch(e){}c.open=false}this.dead=true;setTimeout(()=>{for(const cl of this.cls)try{cl.end(true)}catch(e){}},300)}
+ connect(rid){const cid=Math.random().toString(36).slice(2,12),topic=KP_TOPIC(rid),c=new KConn(this,rid,cid,null);this.conns[cid]=c;let fails=0,anyUp=0;
+  KP_BROKERS.forEach((url,bi)=>this._client(url,topic,cl=>{anyUp++;let tries=0;const ask=()=>{if(c.open||this.dead||cl.closed)return;if(tries++>=6){if(++fails===KP_BROKERS.length)this._emit('error',{type:'peer-unavailable',log:this.log});return}this._pub(cl,{k:'conn',to:rid,from:this.id,cid},1);setTimeout(ask,1500)};ask()},
+   ()=>{if(++fails===KP_BROKERS.length&&!c.open)this._emit('error',{type:anyUp?'peer-unavailable':'network',log:this.log})},bi));
+  return c}
+ destroy(){clearInterval(this.hb);for(const c of Object.values(this.conns)){try{if(c.open)this._pub(c.cl,{k:'close',to:c.peer,from:this.id,cid:c.cid},1)}catch(e){}c.open=false}this.dead=true;setTimeout(()=>{for(const cl of this.cls)try{cl.end()}catch(e){}},400)}
  reconnect(){}}
+/* connection check: each broker — connect, subscribe, echo */
+function netCheck(){modal(`<h2>🔧 Проверка связи</h2><div id="ncRes" style="text-align:left;width:100%;font-size:15px;line-height:1.7">Проверяю серверы…</div>`,[['ГОТОВО','',()=>showNet()]]);
+ const res=KP_BROKERS.map((u,i)=>({n:KP_NAMES[i],s:'⏳ проверяю…'}));const draw=()=>{const el=$('ncRes');if(el)el.innerHTML=res.map(r=>`<b>${r.n}</b>: ${r.s}`).join('<br>')+'<br><small style="opacity:.7">Для сетевой игры нужен хотя бы один ✅ на обоих телефонах.</small>'};draw();
+ KP_BROKERS.forEach((url,i)=>{const t0=Date.now(),topic='kubia7/check/'+Math.random().toString(36).slice(2,9);let fin=false,cl=null;const end=s=>{if(fin)return;fin=true;res[i].s=s;draw();try{cl&&cl.end()}catch(e){}};
+  cl=new MiniMqtt(url,'kbc_'+Math.random().toString(36).slice(2,10),{up:()=>cl.subscribe(topic,1,err=>{if(err){end('❌ '+err);return}cl.publish(topic,'ping',1)}),
+   msg:()=>end('✅ работает ('+(Date.now()-t0)+' мс)'),down:why=>end('❌ '+(why==='ws-error'||why==='ws-closed'?'нет соединения':why))});setTimeout(()=>end('❌ нет ответа'),10000)})}
 
 /* ================= multiplayer (PeerJS) ================= */
 const NET_PFX='kubia7-',NET_ABC='ABCDEFGHJKLMNPRSTUVWXYZ23456789';
-function loadPeer(cb,err){if(window.mqtt)return cb();const urls=['https://unpkg.com/mqtt@5.11.0/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5.11.0/dist/mqtt.min.js'];let i=0;
- const tryOne=()=>{if(i>=urls.length){err();return}const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.mqtt?cb():tryOne();s.onerror=tryOne;document.head.appendChild(s)};tryOne()}
+function loadPeer(cb,err){if(!window.WebSocket){err();return}cb()}
 function netSendTo(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
 function netSendAll(m,except){if(NET.host){for(const c of NET.conns)if(c!==except)netSendTo(c,m)}else if(NET.guest)netSendTo(NET.hc,m)}
 function netMyState(){return{t:'p',w:curW,h:heroId||'marsel',s:SUITW[heroId||'marsel']||'none',v:inPlaneNow()?'plane':inCarNow()?'car':'',tl:tool,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yw:+P.yaw.toFixed(2),hp}}
@@ -2360,6 +2392,7 @@ function netHostConn(c){c.on('open',()=>{NET.conns.push(c)});c.on('data',m=>netM
  c.on('close',()=>{NET.conns=NET.conns.filter(x=>x!==c);const r=NET.pl.get(c.peer);if(r){NET.pl.delete(c.peer);netSendAll({t:'gone',id:c.peer});if(HEROES[r.h])radio('ilmira',HEROES[r.h].name+' вышел из игры.')}});c.on('error',()=>{})}
 function netBusy(txt){modal(`<h2>🌐 Сетевая игра</h2><p>${txt}</p>`,[['ОТМЕНА','gray',()=>{netLeave(true);closeModal()}]])}
 function netErr(txt){netLeave(true);modal(`<h2>🌐 Не получилось</h2><p>${txt}</p>`,[['ПОНЯТНО','',()=>{closeModal();if(!worldLoaded||!$('hud').classList.contains('on'))$('title').classList.add('on')}]])}
+function netLogTxt(e){return 'код: '+((e&&e.type)||'?')+(e&&e.log&&e.log.length?'<br>'+e.log.join('<br>'):'')}
 function netCode(){let s='';for(let i=0;i<4;i++)s+=NET_ABC[Math.random()*NET_ABC.length|0];return s}
 function netCreate(){initAudio();netBusy('Подключаюсь к интернету…');loadPeer(()=>{let tries=0;const go=()=>{const code=netCode(),peer=new KPeer(NET_PFX+code);NET.peer=peer;
   peer.on('open',()=>{Object.assign(NET,{on:true,host:true,guest:false,room:code,conns:[],sentW:null});NET.pl.clear();
@@ -2367,16 +2400,16 @@ function netCreate(){initAudio();netBusy('Подключаюсь к интерн
    modal(`<h2>🌐 Игра создана!</h2><p>Скажи друзьям этот код:</p><div class="netCodeBig px">${code}</div><p>Друзья нажимают «Играть вместе» → «Присоединиться» и вводят код. Они появятся рядом с тобой в твоём мире.</p>`,
     [inGame?['ИГРАТЬ ▶','',()=>{closeModal()}]:['ВЫБРАТЬ МИР ▶','',()=>{closeModal();$('title').classList.remove('on');showMap()}]])});
   peer.on('connection',netHostConn);
-  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries++<4){try{peer.destroy()}catch(_){}go()}else if(!NET.on)netErr('Не удалось создать игру: нет связи с игровым сервером. Проверь интернет (лучше Wi-Fi) и попробуй ещё раз.<br><small style="opacity:.6">код ошибки: '+((e&&e.type)||'?')+'</small>')});
-  };go()},()=>netErr('Не удалось загрузить сетевой модуль. Проверь интернет. Если игра открыта внутри Claude — открой её с GitHub.'))}
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries++<4){try{peer.destroy()}catch(_){}go()}else if(!NET.on)netErr('Не удалось создать игру: нет связи с игровым сервером. Проверь интернет (лучше Wi-Fi) и попробуй ещё раз.<br><small style="opacity:.7">'+netLogTxt(e)+'</small>')});
+  };go()},()=>netErr('Этот браузер не поддерживает сетевую игру.'))}
 function netJoin(code){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==4){netAskCode('Код — это 4 буквы или цифры.');return}initAudio();netBusy('Ищу игру '+code+'…');
  loadPeer(()=>{const peer=new KPeer();NET.peer=peer;let ok=false;
   peer.on('open',id=>{NET.myId=id;const c=peer.connect(NET_PFX+code,{reliable:true});NET.hc=c;
    c.on('open',()=>{ok=true;Object.assign(NET,{on:true,guest:true,host:false,room:code});NET.pl.clear();netSendTo(c,Object.assign(netMyState(),{t:'hello'}));
     modal(`<h2>🌐 Подключено!</h2><p>Ты в игре <b>${code}</b>. Ждём, когда хозяин зайдёт в мир…</p>`,[['ОТМЕНА','gray',()=>{netLeave();closeModal()}]]);NET.gotWorld=false;const re=()=>{if(NET.guest&&!NET.gotWorld&&NET.hc===c){netSendTo(c,Object.assign(netMyState(),{t:'hello'}));setTimeout(re,4000)}};setTimeout(re,4000)});
    c.on('data',m=>netMsg(c,m));c.on('close',()=>{if(NET.guest)netLeave(false,'Хозяин игры вышел. Сетевая игра закончилась.')});c.on('error',()=>{})});
-  peer.on('error',e=>{if(e&&e.type==='peer-unavailable')netErr('Игра с кодом '+code+' не найдена. Проверь код и что у друга открыт экран «Игра создана».');else if(!ok)netErr('Не удалось подключиться: нет связи с игровым сервером. Проверь интернет и попробуй ещё раз.<br><small style="opacity:.6">код ошибки: '+((e&&e.type)||'?')+'</small>')});
-  setTimeout(()=>{if(!ok&&NET.peer===peer)netErr('Не удалось подключиться к игре '+code+'. Проверь код и интернет и попробуй ещё раз.')},40000)},()=>netErr('Не удалось загрузить сетевой модуль. Проверь интернет. Если игра открыта внутри Claude — открой её с GitHub.'))}
+  peer.on('error',e=>{if(e&&e.type==='peer-unavailable')netErr('Игра с кодом '+code+' не найдена. Проверь код и что у друга открыт экран «Игра создана».');else if(!ok)netErr('Не удалось подключиться: нет связи с игровым сервером. Проверь интернет и попробуй ещё раз.<br><small style="opacity:.7">'+netLogTxt(e)+'</small>')});
+  setTimeout(()=>{if(!ok&&NET.peer===peer)netErr('Не удалось подключиться к игре '+code+'. Проверь код и интернет и попробуй ещё раз.')},40000)},()=>netErr('Этот браузер не поддерживает сетевую игру.'))}
 function netLeave(quiet,msg){const wasGuest=NET.guest;try{if(NET.peer)NET.peer.destroy()}catch(e){}Object.assign(NET,{on:false,host:false,guest:false,peer:null,hc:null,conns:[],out:[],room:'',sentW:null});NET.pl.clear();
  const chip=$('netChip');if(chip)chip.style.display='none';
  if(wasGuest){worldLoaded=false;mobs=[];shots=[];if(!quiet)modal(`<h2>🌐 Сетевая игра закончилась</h2><p>${msg||'Ты вышел из сетевой игры.'}</p>`,[['К КАРТЕ МИРОВ','',()=>{closeModal();showMap()}]]);else showMap()}
@@ -2385,7 +2418,7 @@ function netAskCode(err){modal(`<h2>🌐 Присоединиться</h2><p>В�
  [['ВОЙТИ ▶','',()=>netJoin($('netCodeIn').value)],['НАЗАД','gray',()=>showNet()]]);setTimeout(()=>{const i=$('netCodeIn');if(i){i.focus();i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')netJoin(i.value)}}},50)}
 function showNet(){if(NET.on){modal(`<h2>🌐 Сетевая игра</h2><p>Код игры: <b>${NET.room}</b>. Игроков: ${1+NET.pl.size}.</p>`,[['ПРОДОЛЖИТЬ','',closeModal],['ВЫЙТИ ИЗ СЕТЕВОЙ ИГРЫ','gray',()=>{closeModal();netLeave()}]]);return}
  modal(`<h2>🌐 Играть вместе</h2><p>Один игрок создаёт игру и говорит друзьям код. Остальные вводят код и попадают в тот же мир. Нужен интернет, лучше — один Wi-Fi.</p>`,
- [['СОЗДАТЬ ИГРУ','',netCreate],['ПРИСОЕДИНИТЬСЯ','',()=>netAskCode()],['НАЗАД','gray',()=>{closeModal();if(!worldLoaded||!$('hud').classList.contains('on'))$('title').classList.add('on')}]])}
+ [['СОЗДАТЬ ИГРУ','',netCreate],['ПРИСОЕДИНИТЬСЯ','',()=>netAskCode()],['🔧 ПРОВЕРИТЬ СВЯЗЬ','gray',()=>netCheck()],['НАЗАД','gray',()=>{closeModal();if(!worldLoaded||!$('hud').classList.contains('on'))$('title').classList.add('on')}]])}
 $('netBtn').onclick=()=>{showNet()};
 window.addEventListener('beforeunload',()=>{try{if(NET.peer)NET.peer.destroy()}catch(e){}});
 
